@@ -219,6 +219,10 @@
   .survival-card { background: var(--surface); padding: 16px; border: 1px solid var(--line); border-inline-start: 3px solid var(--shelter); border-radius: 8px; }
   .survival-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
   .survival-card-head h3 { font-size: 17px; font-weight: 600; }
+  .impact-hours { display:grid; gap:4px; margin-top:10px; }
+  .impact-hours button { display:grid; grid-template-columns:minmax(58px,auto) 1fr; align-items:baseline; gap:12px; min-height:38px; padding:6px 10px; text-align:start; font:inherit; font-size:14px; background:var(--surface); border:1px solid var(--line); border-radius:4px; color:var(--ink); }
+  .impact-hours button[aria-current="step"] { border-color:var(--blue); box-shadow:inset 3px 0 var(--blue); }
+  .impact-hours strong { color:var(--blue); }
   .risk-label { color: var(--secondary); font-size: 12px; font-weight: 600; }
   .risk-label[data-risk="CRITICAL"] { color: var(--flooded); }
   .risk-label[data-risk="HIGH"] { color: var(--road); }
@@ -263,6 +267,17 @@
     #leafletMap { height: 390px; }
     .map-legend-card { padding: 4px 8px; font-size: 11px; }
     .section-title { margin-bottom: 8px; }
+  }
+  #briefContext { display:none; }
+  @media print {
+    body { background:white; color:black; }
+    header, main { display:block; width:100%; }
+    .notice { background:white; color:black; }
+    .notice strong, .notice span { color:black; }
+    .top-actions, .gauge-widget, .col-map, footer, #printPlan, .sidebar-section { display:none; }
+    #briefContext, .sidebar-section.print-section { display:block; }
+    .print-section { break-inside:avoid; }
+    .survival-card { background:white; }
   }
 </style>
 </head>
@@ -395,6 +410,7 @@
 
   <!-- SIDEBAR CONTROL CENTER -->
   <div class="col-sidebar">
+    <p id="briefContext"></p>
     <!-- Impact Summary KPIs -->
     <div class="sidebar-section">
       <div class="section-title">
@@ -421,6 +437,11 @@
       </div>
     </div>
 
+    <section class="sidebar-section" aria-labelledby="impactHoursTitle">
+      <h2 id="impactHoursTitle">কখন কী বদলায়</h2>
+      <div class="impact-hours" id="impactHours"></div>
+    </section>
+
     <div class="sidebar-section">
       <div class="section-title"><h2 id="apiTitle">মডেলের নমুনা ফলাফল</h2></div>
       <button type="button" class="api-button" id="apiCheck">API মডেল চালান</button>
@@ -428,7 +449,7 @@
     </div>
 
     <!-- Personal Survival Plan Card (Dynamic for Clicked/Searched Home) -->
-    <div class="sidebar-section">
+    <div class="sidebar-section print-section">
       <div class="section-title">
         <h2 id="titleSurvivalPlan">পরিবারের স্থানান্তর পরিকল্পনা</h2>
         <span class="section-tag" id="tagSelectedHome">বাড়ি #B0002</span>
@@ -456,11 +477,12 @@
           <li>সড়কের অবস্থা নিচের তালিকায় দেখুন।</li>
           <li>জমির ফসল ও গবাদিপশু উঁচু বাঁধে নিরাপদ করুন।</li>
         </ul>
+        <button type="button" class="search-pill" id="printPlan">অনুশীলনের পরিকল্পনা প্রিন্ট করুন</button>
       </div>
     </div>
 
     <!-- Road Access Status -->
-    <div class="sidebar-section">
+    <div class="sidebar-section print-section">
       <div class="section-title">
         <h2 id="titleRoads">সড়কের অবস্থা</h2>
         <span class="section-tag" id="tagRoadCount">৩টি রাস্তা মনিটরকৃত</span>
@@ -910,6 +932,42 @@ function onHourSliderChange(val) {
   updateSidebarMetrics();
 }
 
+function updateImpactHours() {
+  const list = document.getElementById('impactHours');
+  const key = currentLang + document.getElementById('stationSelect').value;
+  if (list.dataset.key !== key) {
+    const bn = currentLang === 'bn';
+    document.getElementById('impactHoursTitle').textContent = bn ? 'কখন কী বদলায়' : 'When impacts change';
+    const homes = activeStation.households;
+    const roads = activeStation.roads;
+    const hours = new Set([0, ...homes.map(h => h.hours), ...roads.map(r => r.hoursToCut)]);
+    list.replaceChildren();
+    for (const hour of [...hours].sort((a,b) => a-b)) {
+      const flooded = homes.filter(h => h.hours === hour).length;
+      const closed = roads.filter(r => r.hoursToCut === hour).length;
+      const parts = [];
+      if (flooded) parts.push(bn ? formatNumber(flooded) + 'টি বাড়িতে পানি ওঠে' : flooded + (flooded === 1 ? ' home floods' : ' homes flood'));
+      if (closed) parts.push(bn ? formatNumber(closed) + 'টি সড়ক ডুবে যায়' : closed + (closed === 1 ? ' road closes' : ' roads close'));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.hour = hour;
+      const label = document.createElement('strong');
+      label.textContent = bn ? formatNumber(hour) + ' ঘণ্টা' : 'Hour ' + hour;
+      button.append(label, parts.join(' · ') || (bn ? 'সিমুলেশন শুরু' : 'Simulation starts'));
+      button.addEventListener('click', () => {
+        if (isPlaying) togglePlaySimulation();
+        document.getElementById('hourSlider').value = hour;
+        onHourSliderChange(hour);
+      });
+      list.append(button);
+    }
+    list.dataset.key = key;
+  }
+  for (const button of list.children) {
+    button.setAttribute('aria-current', Number(button.dataset.hour) === currentSimulationHour ? 'step' : 'false');
+  }
+}
+
 function togglePlaySimulation() {
   isPlaying = !isPlaying;
   const btn = document.getElementById('btnPlay');
@@ -932,6 +990,7 @@ function togglePlaySimulation() {
    UPDATE SIDEBAR METRICS, ROADS, AND ALERTS
    ===================================================================== */
 function updateSidebarMetrics() {
+  updateImpactHours();
   const households = activeStation.households;
   const roads = activeStation.roads;
   const alerts = households.slice(0, 4);
@@ -948,6 +1007,9 @@ function updateSidebarMetrics() {
   document.getElementById('kpiRoads').textContent = number.format(closed) + ' / ' + number.format(roads.length);
   document.getElementById('kpiTimeToDanger').textContent = number.format(Math.max(0, thresholdHour - currentSimulationHour)) + (bn ? ' ঘণ্টা' : ' h');
   document.getElementById('tagLocality').textContent = bn ? activeStation.localityName : activeStation.localityNameEn;
+  document.getElementById('briefContext').textContent = bn
+    ? `অনুশীলন · ${activeStation.name} · সিমুলেশনের ${formatNumber(currentSimulationHour)} ঘণ্টা`
+    : `Drill brief · ${activeStation.nameEn} · Forecast hour ${currentSimulationHour}`;
   document.getElementById('tagRoadCount').textContent = number.format(roads.length) + (bn ? 'টি নমুনা সড়ক' : ' sample roads');
   document.getElementById('tagAlertCount').textContent = number.format(alerts.length) + (bn ? 'টি নমুনা সতর্কতা' : ' sample alerts');
 
@@ -1017,7 +1079,7 @@ function toggleVoiceAlert() {
     const shelter = activeStation.shelters.find(s => s.id === home.shelter);
     const textToSpeak = (currentLang === 'bn')
       ? `এটি একটি নমুনা বন্যা সতর্কতা। ${home.name} এর জন্য সিমুলেশনে ${home.hours} ঘণ্টায় প্লাবন দেখানো হয়েছে। নমুনা আশ্রয়কেন্দ্র: ${shelter.name}।`
-      : `This is a sample flood alert. The simulation shows flooding at ${home.nameEn} in ${home.hours} hours. Sample shelter: ${shelter.nameEn}.`;
+      : `This is a sample flood alert. The simulation shows flooding at ${home.nameEn} at forecast hour ${home.hours}. Sample shelter: ${shelter.nameEn}.`;
 
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
     utterance.lang = (currentLang === 'bn') ? 'bn-BD' : 'en-US';
@@ -1080,6 +1142,7 @@ function toggleLanguage() {
   document.getElementById('hourSlider').setAttribute('aria-label', bn ? 'সিমুলেশনের ঘণ্টা' : 'Simulation hour');
   document.getElementById('btnPlay').setAttribute('aria-label', bn ? 'সিমুলেশন চালান বা থামান' : 'Play or pause simulation');
   document.getElementById('quickHome').textContent = bn ? 'নমুনা বাড়ি' : 'Sample home';
+  document.getElementById('printPlan').textContent = bn ? 'অনুশীলনের পরিকল্পনা প্রিন্ট করুন' : 'Print drill brief';
   document.getElementById('quickShelter').textContent = bn ? 'নমুনা আশ্রয়কেন্দ্র' : 'Sample shelter';
   document.getElementById('legShelter').textContent = dict.legShelter;
   document.getElementById('legCritical').textContent = dict.legCritical;
@@ -1169,6 +1232,10 @@ window.addEventListener('DOMContentLoaded', () => {
   if (params.get('lang') === 'en') toggleLanguage();
   else onHourSliderChange(currentSimulationHour);
   document.getElementById('apiCheck').addEventListener('click', checkApiModel);
+  document.getElementById('printPlan').addEventListener('click', () => {
+    if (isPlaying) togglePlaySimulation();
+    window.print();
+  });
 });
 </script>
 <script src="./assets/location-search.js"></script>
