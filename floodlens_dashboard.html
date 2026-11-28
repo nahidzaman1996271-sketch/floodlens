@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<link rel="stylesheet" href="./assets/vendor/leaflet-1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="/>
+<script src="./assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
 <style>
   :root {
     color-scheme: light;
@@ -76,7 +76,7 @@
   .gauge-threshold { position: absolute; inset-block: 0; width: 2px; background: var(--flooded); box-shadow: 0 0 0 1px var(--surface); }
   .gauge-stages { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-block-start: 4px; }
   .stage-danger { color: var(--flooded); }
-  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .btn-siren, .btn-lang, .api-button, .search-pill {
     min-height: 36px;
     display: inline-flex;
@@ -213,7 +213,7 @@
   .api-button { color: var(--blue); }
   .api-button:hover { background: var(--raised); }
   .api-button:disabled { opacity: .65; cursor: wait; }
-  .evidence-link { display: inline-block; margin-inline-start: 8px; font-size: 13px; }
+  .evidence-link { display: inline-flex; align-items: center; min-height: 36px; padding-inline: 4px; color: var(--blue); font-size: 14px; text-underline-offset: 3px; }
   #apiStatus { color: var(--secondary); font-size: 13px; }
   #apiStatus:not(:empty) { margin-top: 8px; }
   .survival-card { background: var(--surface); padding: 16px; border: 1px solid var(--line); border-inline-start: 3px solid var(--shelter); border-radius: 8px; }
@@ -306,6 +306,7 @@
 
   <!-- Actions -->
   <div class="top-actions">
+    <a class="evidence-link" id="evidenceLink" href="./evidence.html">মূল্যায়ন ও ঐতিহাসিক সূত্র</a>
     <button class="btn-siren" id="sirenBtn" onclick="toggleVoiceAlert()">
       <span id="sirenIcon" class="icon" aria-hidden="true"></span> <span id="sirenText">নমুনা অডিও সতর্কতা</span>
     </button>
@@ -423,7 +424,6 @@
     <div class="sidebar-section">
       <div class="section-title"><h2 id="apiTitle">মডেলের নমুনা ফলাফল</h2></div>
       <button type="button" class="api-button" id="apiCheck">API মডেল চালান</button>
-      <a class="evidence-link" id="evidenceLink" href="./evidence.html">মূল্যায়ন ও ঐতিহাসিক সূত্র</a>
       <p id="apiStatus" role="status"></p>
     </div>
 
@@ -822,11 +822,22 @@ function renderFloodInundation(hour) {
 /* =====================================================================
    SELECT HOUSEHOLD & DRAW SAFE ROUTE TO SHELTER
    ===================================================================== */
+function updateEvidenceLink() {
+  const params = new URLSearchParams({ lang: currentLang });
+  if (!browsePlace && selectedHousehold) {
+    params.set('station', document.getElementById('stationSelect').value);
+    params.set('home', selectedHousehold.id);
+    params.set('hour', currentSimulationHour);
+  }
+  document.getElementById('evidenceLink').href = './evidence.html?' + params;
+}
+
 function selectHouseholdById(id, { pan = true } = {}) {
   const h = activeStation.households.find(x => x.id === id);
   if (!h) return;
   homePoints.get(selectedHousehold?.id)?.classList.remove('map-point--selected');
   selectedHousehold = h;
+  updateEvidenceLink();
   homePoints.get(h.id)?.classList.add('map-point--selected');
 
   // Update UI Card
@@ -835,7 +846,7 @@ function selectHouseholdById(id, { pan = true } = {}) {
   badge.dataset.risk = h.risk;
   badge.textContent = riskLabel(h.risk);
   document.getElementById('spLblFloodTime').textContent = currentLang === 'bn' ? 'প্লাবনের সময় (সিমুলেশন)' : 'Simulated time to flooding';
-  document.getElementById('spLblShelterDist').textContent = currentLang === 'bn' ? 'আশ্রয়কেন্দ্রের দূরত্ব' : 'Distance to shelter';
+  document.getElementById('spLblShelterDist').textContent = currentLang === 'bn' ? 'আশ্রয়কেন্দ্রের সরলরেখার দূরত্ব' : 'Straight-line distance to shelter';
   document.getElementById('spHomeName').textContent = (currentLang === 'bn') ? h.name : h.nameEn;
   document.getElementById('spValFloodTime').textContent = (currentLang === 'bn') ? `${formatNumber(h.hours)} ঘণ্টা` : `${formatNumber(h.hours)} h`;
   document.getElementById('spValShelterDist').textContent = `${formatNumber(h.dist, 2)} ${currentLang === 'bn' ? 'কিমি' : 'km'}`;
@@ -1034,7 +1045,7 @@ function toggleLanguage() {
   const dict = I18N[currentLang];
   const evidence = document.getElementById('evidenceLink');
   evidence.textContent = currentLang === 'en' ? 'Evaluation and flood history' : 'মূল্যায়ন ও ঐতিহাসিক সূত্র';
-  evidence.href = './evidence.html?lang=' + currentLang;
+  updateEvidenceLink();
 
   document.documentElement.lang = currentLang;
   for (const id of ['demoBadge', 'demoNotice', 'demoUse', 'mapHeading', 'legRoute']) {
@@ -1144,8 +1155,19 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('searchIcon').innerHTML = lineIcon('search');
   document.getElementById('sirenIcon').innerHTML = lineIcon('audio');
   document.getElementById('btnPlay').innerHTML = lineIcon('play');
+  const params = new URLSearchParams(location.search);
+  const station = params.get('station');
+  if (Object.hasOwn(STATIONS, station)) {
+    activeStation = STATIONS[station];
+    document.getElementById('stationSelect').value = station;
+    selectedHousehold = activeStation.households.find(home => home.id === params.get('home')) ?? null;
+  }
+  const hour = params.get('hour');
+  if (/^\d{1,2}$/.test(hour) && Number(hour) <= 72) currentSimulationHour = Number(hour);
+  document.getElementById('hourSlider').value = currentSimulationHour;
   initMap();
-  onHourSliderChange(currentSimulationHour);
+  if (params.get('lang') === 'en') toggleLanguage();
+  else onHourSliderChange(currentSimulationHour);
   document.getElementById('apiCheck').addEventListener('click', checkApiModel);
 });
 </script>

@@ -21,6 +21,9 @@
   button { border:1px solid var(--line); border-radius:6px; background:var(--surface); padding:6px 12px; color:var(--ink); font:inherit; cursor:pointer; }
   section { margin-top:24px; padding-top:16px; border-top:1px solid var(--line); }
   dl { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1px; margin:16px 0; padding:1px; background:var(--line); border-radius:8px; overflow:hidden; }
+  .case { background:var(--surface); border:1px solid var(--line); border-inline-start:4px solid var(--blue); padding:16px 20px; }
+  .case-links { display:flex; flex-wrap:wrap; gap:8px 24px; margin-top:12px; }
+  .case-links a { display:inline-flex; align-items:center; min-height:36px; }
   dl div { display:flex; flex-direction:column-reverse; padding:12px; background:var(--surface); }
   dt { font-size:14px; color:var(--muted); }
   dd { margin:0; font-size:25px; font-variant-numeric:tabular-nums; color:var(--blue); }
@@ -29,13 +32,23 @@
 </head>
 <body>
 <nav aria-label="FloodLens">
-  <a href="./"><span class="bn">← FloodLens মানচিত্র</span><span class="en">← FloodLens map</span></a>
+  <a id="returnMap" href="./"><span class="bn">← FloodLens মানচিত্র</span><span class="en">← FloodLens map</span></a>
   <button type="button" id="language"><span class="bn" lang="en">English</span><span class="en" lang="bn">বাংলা</span></button>
 </nav>
 <main>
   <h1><span class="bn">FloodLens মূল্যায়ন</span><span class="en">FloodLens evaluation</span></h1>
   <p class="bn">ক্লাইমেটস্ফিয়ার ডেমোর ফলাফল, ঐতিহাসিক সূত্র ও প্রস্তাবিত ব্যবহারকারী পরীক্ষা।</p>
   <p class="en">ClimateSphere demo results, historical reference, and proposed user pilot.</p>
+
+  <section aria-labelledby="case-heading" class="case">
+    <h2 id="case-heading"><span class="bn">এক ঘণ্টায় কী বদলায়?</span><span class="en">What changes in one hour?</span></h2>
+    <p class="bn">সুনামগঞ্জের নমুনা বাড়ি B0002 দেখুন। শুরুতে তিনটি সংযোগ সড়কই খোলা। এক ঘণ্টা পর সিমুলেশনে বাড়িটিতে পানি ওঠে এবং দুটি সড়ক ডুবে যায়।</p>
+    <p class="en">Follow sample home B0002 in Sunamganj. All three access roads start open. One hour later, the simulation shows water reaching the home and cutting off two roads.</p>
+    <div class="case-links">
+      <a href="./?station=sunamganj&amp;home=B0002&amp;hour=0"><span class="bn">শুরুতে মানচিত্র দেখুন</span><span class="en">View map at hour 0</span></a>
+      <a href="./?station=sunamganj&amp;home=B0002&amp;hour=1"><span class="bn">এক ঘণ্টা পর দেখুন</span><span class="en">View map at hour 1</span></a>
+    </div>
+  </section>
 
   <section aria-labelledby="results-heading">
     <h2 id="results-heading"><span class="bn">সিমুলেশন যাচাই</span><span class="en">Synthetic evaluation</span></h2>
@@ -72,6 +85,18 @@
     const english = language === 'en';
     document.documentElement.lang = english ? 'en' : 'bn';
     document.title = english ? 'FloodLens · Evidence' : 'FloodLens · মূল্যায়ন';
+    const back = new URL('./', location.href);
+    const incoming = new URLSearchParams(location.search);
+    for (const key of ['station', 'home', 'hour']) {
+      if (incoming.has(key)) back.searchParams.set(key, incoming.get(key));
+    }
+    back.searchParams.set('lang', document.documentElement.lang);
+    document.getElementById('returnMap').href = back.href;
+    for (const link of document.querySelectorAll('.case-links a')) {
+      const target = new URL(link.href);
+      target.searchParams.set('lang', document.documentElement.lang);
+      link.href = target.href;
+    }
     if (!report) return;
     const format = new Intl.NumberFormat(english ? 'en' : 'bn-BD');
     const values = { scenarios: report.seeds.length, buildings: report.totals.buildings, roads: report.totals.roads, alerts: report.totals.bilingual_alerts };

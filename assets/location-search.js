@@ -198,6 +198,7 @@ function showMapPlace(location) {
   if (browseMarker) map.removeLayer(browseMarker);
 
   browsePlace = location;
+  updateEvidenceLink();
   document.body.classList.add('browsing-place');
   updatePlaceNotice();
   map.invalidateSize({ pan: false });
