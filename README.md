@@ -339,6 +339,12 @@ curl "http://localhost:8000/buildings/B0002/context"
 
 [`workflows/floodlens_n8n_workflow.json`](workflows/floodlens_n8n_workflow.json) is an n8n workflow that runs **every hour**: it calls the live `/predict` endpoint, checks whether the danger level will be crossed within 12 hours, and if so pulls the top 5 alerts from `/alerts`, formats a bilingual digest for the union disaster-management committee, and posts it to a Slack / Discord / Telegram webhook (enable the last node and paste your webhook URL).
 
+**Tested on n8n Cloud (30 Nov 2026):** a manual run of this workflow against the live Render API succeeded in 2.5 s. `/predict` reported the danger level ~6 h away, so the workflow took the alert branch, fetched 5 alerts and built the English + Bangla digest. The chat-webhook node is deactivated, so nothing was sent. Full record: [`results/n8n_execution_sample.json`](results/n8n_execution_sample.json).
+
+<div align="center">
+  <img src="assets/n8n_execution.jpg" alt="n8n Cloud run of the FloodLens workflow: every executed node green, alert branch taken, webhook node deactivated" width="900"/>
+</div>
+
 ```bash
 npx n8n            # open http://localhost:5678 → Workflows → Import from file
 ```

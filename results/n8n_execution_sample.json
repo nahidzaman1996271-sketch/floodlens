@@ -1,0 +1,96 @@
+{
+  "description": "Real execution of workflows/floodlens_n8n_workflow.json on n8n Cloud (manual test run), calling the live FloodLens API on Render.",
+  "n8n": {
+    "platform": "n8n Cloud",
+    "version": "2.49.9",
+    "execution_id": "1",
+    "mode": "manual",
+    "status": "success",
+    "started_at": "2026-11-30T14:06:15.622Z",
+    "stopped_at": "2026-11-30T14:06:18.150Z",
+    "workflow_name": "FloodLens — hourly flood check & bilingual alerts"
+  },
+  "nodes": {
+    "Every hour": {
+      "status": "success",
+      "execution_ms": 9,
+      "items_out": 1
+    },
+    "GET /predict": {
+      "status": "success",
+      "execution_ms": 373,
+      "items_out": 1
+    },
+    "Decide: alert needed?": {
+      "status": "success",
+      "execution_ms": 1784,
+      "items_out": 1
+    },
+    "Should alert?": {
+      "status": "success",
+      "execution_ms": 11,
+      "items_out": 1
+    },
+    "GET /alerts": {
+      "status": "success",
+      "execution_ms": 252,
+      "items_out": 1
+    },
+    "Format bilingual digest": {
+      "status": "success",
+      "execution_ms": 15,
+      "items_out": 1
+    },
+    "Send to chat webhook": {
+      "status": "success",
+      "execution_ms": 1,
+      "items_out": 1
+    }
+  },
+  "note_on_last_node": "'Send to chat webhook' is disabled in the workflow (no webhook URL configured), so n8n passed the digest through without sending anything.",
+  "predict_summary": {
+    "hours_to_danger_level": 6,
+    "hours_to_severe_level": 13,
+    "impact_summary": {
+      "total_buildings": 102,
+      "buildings_at_risk": 91,
+      "buildings_at_risk_pct": 89.2,
+      "buildings_critical_lt_10h": 89,
+      "medical_facilities_at_risk": 1,
+      "roads_inaccessible": 2,
+      "roads_at_risk": 1,
+      "total_roads": 3
+    }
+  },
+  "decision": {
+    "should_alert": true,
+    "hours_to_danger_level": 6,
+    "hours_to_severe_level": 13,
+    "buildings_at_risk": 91,
+    "total_buildings": 102,
+    "buildings_critical_lt_10h": 89,
+    "roads_inaccessible": 2,
+    "checked_at": "2026-11-30T14:06:17.863Z"
+  },
+  "alerts_received": {
+    "count": 5,
+    "sources": [
+      "template_fallback"
+    ],
+    "building_ids": [
+      "B0002",
+      "B0003",
+      "B0004",
+      "B0005",
+      "B0006"
+    ]
+  },
+  "digest": {
+    "text": "🌊 FloodLens alert — danger level in ~6h, severe in ~13h.\n91/102 buildings at risk, 89 critical (<10h), 2 roads cut off.\n\n• B0002 [CRITICAL]\n  EN: Move now: flooding predicted here in approximately 1 hours (CRITICAL risk). Nearest shelter: Char Bandar Primary School Shelter (2.07 km away). Take essential documents, medicine, and water. Move livestock to higher ground if time allows.\n  BN: এখনই নিরাপদ স্থানে যান: আনুমানিক 1 ঘণ্টার মধ্যে এখানে পানি প্রবেশ করবে (CRITICAL ঝুঁকি)। নিকটতম আশ্রয়কেন্দ্র: Char Bandar Primary School Shelter (2.07 কিমি দূরে)। জরুরি কাগজপত্র, ওষুধ ও বিশুদ্ধ পানি সাথে নিন। সময় থাকলে গবাদিপশু উঁচু স্থানে সরিয়ে নিন।\n\n• B0003 [CRITICAL]\n  EN: Move now: flooding predicted here in approximately 1 hours (CRITICAL risk). Nearest shelter: Char Bandar Primary School Shelter (2.2 km away). Take essential documents, medicine, and water. Move livestock to higher ground if time allows.\n  BN: এখনই নিরাপদ স্থানে যান: আনুমানিক 1 ঘণ্টার মধ্যে এখানে পানি প্রবেশ করবে (CRITICAL ঝুঁকি)। নিকটতম আশ্রয়কেন্দ্র: Char Bandar Primary School Shelter (2.2 কিমি দূরে)। জরুরি কাগজপত্র, ওষুধ ও বিশুদ্ধ পানি সাথে নিন। সময় থাকলে গবাদিপশু উঁচু স্থানে সরিয়ে নিন।\n\n• B0004 [CRITICAL]\n  EN: Move now: flooding predicted here in approximately 1 hours (CRITICAL risk). Nearest shelter: Char Bandar Primary School Shelter (1.63 km away). Take essential documents, medicine, and water. Move livestock to higher ground if time allows.\n  BN: এখনই নিরাপদ স্থানে যান: আনুমানিক 1 ঘণ্টার মধ্যে এখানে পানি প্রবেশ করবে (CRITICAL ঝুঁকি)। নিকটতম আশ্রয়কেন্দ্র: Char Bandar Primary School Shelter (1.63 কিমি দূরে)। জরুরি কাগজপত্র, ওষুধ ও বিশুদ্ধ পানি সাথে নিন। সময় থাকলে গবাদিপশু উঁচু স্থানে সরিয়ে নিন।\n\n• B0005 [CRITICAL]\n  EN: Move now: flooding predicted here in approximately 1 hours (CRITICAL risk). Nearest shelter: Char Bandar Primary School Shelter (1.54 km away). Take essential documents, medicine, and water. Move livestock to higher ground if time allows.\n  BN: এখনই নিরাপদ স্থানে যান: আনুমানিক 1 ঘণ্টার মধ্যে এখানে পানি প্রবেশ করবে (CRITICAL ঝুঁকি)। নিকটতম আশ্রয়কেন্দ্র: Char Bandar Primary School Shelter (1.54 কিমি দূরে)। জরুরি কাগজপত্র, ওষুধ ও বিশুদ্ধ পানি সাথে নিন। সময় থাকলে গবাদিপশু উঁচু স্থানে সরিয়ে নিন।\n\n• B0006 [CRITICAL]\n  EN: Move now: flooding predicted here in approximately 1 hours (CRITICAL risk). Nearest shelter: Char Bandar Primary School Shelter (2.23 km away). Take essential documents, medicine, and water. Move livestock to higher ground if time allows.\n  BN: এখনই নিরাপদ স্থানে যান: আনুমানিক 1 ঘণ্টার মধ্যে এখানে পানি প্রবেশ করবে (CRITICAL ঝুঁকি)। নিকটতম আশ্রয়কেন্দ্র: Char Bandar Primary School Shelter (2.23 কিমি দূরে)। জরুরি কাগজপত্র, ওষুধ ও বিশুদ্ধ পানি সাথে নিন। সময় থাকলে গবাদিপশু উঁচু স্থানে সরিয়ে নিন।",
+    "alert_count": 5,
+    "sources": [
+      "template_fallback"
+    ],
+    "checked_at": "2026-11-30T14:06:17.863Z"
+  }
+}
