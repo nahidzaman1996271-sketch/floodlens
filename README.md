@@ -1,5 +1,7 @@
 # 🌊 FloodLens — From Flood Warning to Flood Action
 
+**▶ [Try the 60-second demo](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=en&station=sunamganj&home=B0002&hour=0)** ([বাংলায়](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=bn&station=sunamganj&home=B0002&hour=0)): opens Sunamganj at hour 0 with sample home B0002 selected. **Select Hour 1** under *When impacts change*: five sample homes flood and two of the three roads close. The household plan below it has the **Print drill brief** button. All data is simulated.
+
 <div align="center">
 
 [![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)

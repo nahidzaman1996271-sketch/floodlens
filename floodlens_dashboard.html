@@ -401,7 +401,7 @@
             <span><strong id="lblTimeline">সিমুলেশনের সময়</strong> <span class="num" id="currentHourDisplay">+১ ঘণ্টা</span></span>
             <span id="timelineForecastRange">৭২ ঘণ্টার সিমুলেশন</span>
           </div>
-          <input type="range" class="scrubber-slider" id="hourSlider" aria-label="সিমুলেশনের ঘণ্টা" min="0" max="72" value="1" oninput="onHourSliderChange(this.value)">
+          <input type="range" class="scrubber-slider" id="hourSlider" aria-label="সিমুলেশনের ঘণ্টা" min="0" max="72" value="1" oninput="onHourSliderChange(this.value)" onchange="syncAddressBar()">
           <div class="timeline-ticks num" id="timelineTicks" aria-hidden="true"><span>০</span><span>২৪</span><span>৪৮</span><span>৭২</span></div>
         </div>
       </div>
@@ -854,6 +854,20 @@ function updateEvidenceLink() {
   document.getElementById('evidenceLink').href = './evidence.html?' + params;
 }
 
+// Keep the address bar in step with a judge's choice so a copied link reopens the same view.
+// Called only from discrete user actions (never during start-up), so deep links are read first.
+function syncAddressBar() {
+  try {
+    const params = new URLSearchParams({ lang: currentLang });
+    if (!browsePlace && selectedHousehold) {
+      params.set('station', document.getElementById('stationSelect').value);
+      params.set('home', selectedHousehold.id);
+      params.set('hour', currentSimulationHour);
+    }
+    history.replaceState(null, '', '?' + params);
+  } catch (_) { /* address-bar sync is a convenience only */ }
+}
+
 function selectHouseholdById(id, { pan = true } = {}) {
   const h = activeStation.households.find(x => x.id === id);
   if (!h) return;
@@ -867,10 +881,22 @@ function selectHouseholdById(id, { pan = true } = {}) {
   const badge = document.getElementById('spRiskBadge');
   badge.dataset.risk = h.risk;
   badge.textContent = riskLabel(h.risk);
-  document.getElementById('spLblFloodTime').textContent = currentLang === 'bn' ? 'প্লাবনের সময় (সিমুলেশন)' : 'Simulated time to flooding';
+  // Hour-aware: the KPI counts a home as flooded once currentSimulationHour >= h.hours,
+  // so the plan (and the printed drill brief) must say the same thing.
+  const hasFlooded = currentSimulationHour >= h.hours;
+  const hoursLeft = h.hours - currentSimulationHour;
+  document.getElementById('spLblFloodTime').textContent = currentLang === 'bn'
+    ? (hasFlooded ? 'প্লাবিত হয়েছে (সিমুলেশন)' : 'প্লাবনের সময় (সিমুলেশন)')
+    : (hasFlooded ? 'Flooded in simulation' : 'Simulated flooding');
   document.getElementById('spLblShelterDist').textContent = currentLang === 'bn' ? 'আশ্রয়কেন্দ্রের সরলরেখার দূরত্ব' : 'Straight-line distance to shelter';
   document.getElementById('spHomeName').textContent = (currentLang === 'bn') ? h.name : h.nameEn;
-  document.getElementById('spValFloodTime').textContent = (currentLang === 'bn') ? `${formatNumber(h.hours)} ঘণ্টা` : `${formatNumber(h.hours)} h`;
+  document.getElementById('spValFloodTime').textContent = currentLang === 'bn'
+    ? (hasFlooded
+        ? `${formatNumber(h.hours)} ঘণ্টায়`
+        : `${formatNumber(h.hours)} ঘণ্টায় (আর ${formatNumber(hoursLeft)} ঘণ্টা)`)
+    : (hasFlooded
+        ? `Since hour ${h.hours}`
+        : `At hour ${h.hours} (in ${hoursLeft} h)`);
   document.getElementById('spValShelterDist').textContent = `${formatNumber(h.dist, 2)} ${currentLang === 'bn' ? 'কিমি' : 'km'}`;
 
   const shelter = activeStation.shelters.find(s => s.id === h.shelter) || activeStation.shelters[0];
@@ -958,6 +984,7 @@ function updateImpactHours() {
         if (isPlaying) togglePlaySimulation();
         document.getElementById('hourSlider').value = hour;
         onHourSliderChange(hour);
+        syncAddressBar();
       });
       list.append(button);
     }
@@ -1022,7 +1049,7 @@ function updateSidebarMetrics() {
       <div class="road-row">
         <div>
           <div class="road-name">${(currentLang === 'bn') ? r.name : r.nameEn}</div>
-          <div class="road-horizon">${currentLang === 'bn' ? 'তলিয়ে যাওয়ার সময়:' : 'Submersion horizon:'} ${r.hoursToCut}h</div>
+          <div class="road-horizon">${currentLang === 'bn' ? `${formatNumber(r.hoursToCut)} ঘণ্টায় তলিয়ে যায়` : `Closes at hour ${r.hoursToCut}`}</div>
         </div>
         <span class="road-status-pill ${pillClass}">${pillText}</span>
       </div>
