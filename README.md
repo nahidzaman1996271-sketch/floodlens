@@ -286,7 +286,9 @@ Interactive OpenAPI docs will be available at [http://127.0.0.1:8000/docs](http:
 
 ## 🤖 Local LLM Alerts with Ollama (offline mode)
 
-Alert drafting tries backends in order: **Claude API → local Ollama model → deterministic template**. The Ollama path lets a union parishad office generate bilingual (EN + BN) alerts on a laptop with no internet.
+Alert drafting tries backends in order: **Claude API → local Ollama model → deterministic template**. The Ollama path lets a union parishad office draft English + Bangla alerts on a laptop with no internet.
+
+> **Bangla quality from small local models is limited.** In [`results/local_model_comparison.json`](results/local_model_comparison.json), `qwen2.5:3b` kept the hour, shelter and Bengali script in 3/3 test alerts, but its Bangla wording was often unnatural and sometimes added details that were not in the facts. `llama3.2:3b` and `phi3.5` managed 2/3, and `gemma2:2b` timed out. Treat local-model Bangla as a draft for a volunteer to check. The reviewed Bangla template remains the safe default for anything sent to residents.
 
 ```bash
 ollama pull qwen2.5:3b              # ~1.9 GB, Q4_K_M quantization, runs on CPU

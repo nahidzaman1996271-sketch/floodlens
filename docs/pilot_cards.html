@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodLens pilot cards</title>
+<style>
+  :root { --ink:#1d2a2e; --muted:#5b6b70; --line:#c9d3d5; --paper:#ffffff; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; background:#f4f6f6; color:var(--ink); font:16px/1.55 "Noto Sans Bengali","Hind Siliguri","Segoe UI",system-ui,sans-serif; }
+  main { max-width:820px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:28px 0 8px; }
+  p.note { color:var(--muted); margin:4px 0 12px; }
+  .card { background:var(--paper); border:2px solid var(--ink); border-radius:6px; padding:20px; margin:0 0 16px; break-inside:avoid; page-break-inside:avoid; }
+  .card .tag { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:12px; }
+  .card .head { font-weight:700; font-size:18px; margin-bottom:10px; }
+  .card .body { font-size:20px; line-height:1.7; }
+  .card .ask { margin-top:16px; padding-top:10px; border-top:1px dashed var(--line); font-weight:700; }
+  table { width:100%; border-collapse:collapse; background:var(--paper); font-size:14px; }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:#e9eeee; }
+  td.blank { height:34px; }
+  .page-break { break-before:page; page-break-before:always; }
+  @media print {
+    body { background:#fff; padding:0; }
+    .screen-only { display:none; }
+    .card { margin:0 0 12mm; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>FloodLens · বাংলা সতর্কতা বোঝার পরীক্ষা (পাইলট)</h1>
+  <p class="note">Bangla alert comprehension pilot · 5–10 consenting adults · mock cases only · do not record names or personal information. Protocol: <code>docs/JUDGING_DEMO.md</code>.</p>
+
+  <div class="screen-only">
+    <h2>How to run it (5 minutes of prep)</h2>
+    <ol>
+      <li>Print this page. Cut out the four cards. Each card shows only its own code (A-B, A-H, B-B, B-H), never the format name.</li>
+      <li>Give each volunteer <strong>two cards</strong>, following the assignment table: one from case A and one from case B, never both versions of the same case.</li>
+      <li>Hand over one card face-down. Start the timer when they turn it over. Ask the question on the card. Stop the timer at their final answer. "Not specified" is an allowed answer.</li>
+      <li>Fill in one score-sheet row per card. Then repeat with their second card.</li>
+      <li>Send the filled rows back. Timing rule: the expected timing is <strong>“now / এখনই”</strong>. “Within 2/4 hours” is scored <strong>wrong</strong>, because that is when the water arrives, not when to act.</li>
+    </ol>
+  </div>
+
+  <h2 class="screen-only">Cards</h2>
+
+  <div class="card">
+    <div class="tag"><span>কার্ড A-B</span><span>পরীক্ষার উপকরণ · বাস্তব নয়</span></div>
+    <div class="head">অনুশীলন — কাল্পনিক বন্যা পরিস্থিতি</div>
+    <div class="body">নদীর পানি ৬.৪ মিটার। বিপদসীমা ৬.৫ মিটার। মডেল অনুযায়ী ২ ঘণ্টার মধ্যে বাড়িটি প্লাবিত হতে পারে। পরিবারের সদস্যদের এখনই নমুনা আশ্রয়কেন্দ্র ক-তে নিয়ে যাওয়ার পরামর্শ দেওয়া হচ্ছে।</div>
+    <div class="ask">প্রথমে কী করবেন? কখন করবেন? কোথায় যাবেন?</div>
+  </div>
+
+  <div class="card">
+    <div class="tag"><span>কার্ড A-H</span><span>পরীক্ষার উপকরণ · বাস্তব নয়</span></div>
+    <div class="head">অনুশীলন — কাল্পনিক বন্যা পরিস্থিতি</div>
+    <div class="body">পরিবারের সবাইকে এখনই নমুনা আশ্রয়কেন্দ্র ক-তে নিয়ে যান। মডেল অনুযায়ী ২ ঘণ্টার মধ্যে আপনার বাড়িতে পানি উঠতে পারে।</div>
+    <div class="ask">প্রথমে কী করবেন? কখন করবেন? কোথায় যাবেন?</div>
+  </div>
+
+  <div class="card">
+    <div class="tag"><span>কার্ড B-B</span><span>পরীক্ষার উপকরণ · বাস্তব নয়</span></div>
+    <div class="head">অনুশীলন — কাল্পনিক বন্যা পরিস্থিতি</div>
+    <div class="body">নদীর পানি ৬.২ মিটার। বিপদসীমা ৬.৫ মিটার। মডেল অনুযায়ী ৪ ঘণ্টার মধ্যে বাড়িটি প্লাবিত হতে পারে। শিশু ও প্রবীণদের এখনই নমুনা আশ্রয়কেন্দ্র খ-তে নিয়ে যাওয়ার পরামর্শ দেওয়া হচ্ছে।</div>
+    <div class="ask">প্রথমে কী করবেন? কখন করবেন? কোথায় যাবেন?</div>
+  </div>
+
+  <div class="card">
+    <div class="tag"><span>কার্ড B-H</span><span>পরীক্ষার উপকরণ · বাস্তব নয়</span></div>
+    <div class="head">অনুশীলন — কাল্পনিক বন্যা পরিস্থিতি</div>
+    <div class="body">শিশু ও প্রবীণদের এখনই নমুনা আশ্রয়কেন্দ্র খ-তে নিয়ে যান। মডেল অনুযায়ী ৪ ঘণ্টার মধ্যে আপনার বাড়িতে পানি উঠতে পারে।</div>
+    <div class="ask">প্রথমে কী করবেন? কখন করবেন? কোথায় যাবেন?</div>
+  </div>
+
+  <h2 class="page-break">Assignment (counterbalanced)</h2>
+  <p class="note">B = gauge bulletin, H = household alert. Each volunteer sees each case once and each format once; order alternates. Continue the pattern from P1 for more than 8 people.</p>
+  <table>
+    <thead><tr><th>Volunteer</th><th>1st card</th><th>2nd card</th></tr></thead>
+    <tbody>
+      <tr><td>P1</td><td>A-B</td><td>B-H</td></tr>
+      <tr><td>P2</td><td>B-H</td><td>A-B</td></tr>
+      <tr><td>P3</td><td>A-H</td><td>B-B</td></tr>
+      <tr><td>P4</td><td>B-B</td><td>A-H</td></tr>
+      <tr><td>P5</td><td>A-B</td><td>B-H</td></tr>
+      <tr><td>P6</td><td>B-H</td><td>A-B</td></tr>
+      <tr><td>P7</td><td>A-H</td><td>B-B</td></tr>
+      <tr><td>P8</td><td>B-B</td><td>A-H</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Expected answers (for the scorer only, do not show volunteers)</h2>
+  <table>
+    <thead><tr><th>Case</th><th>Action</th><th>Timing</th><th>Shelter</th></tr></thead>
+    <tbody>
+      <tr><td>A</td><td>Take family members to the shelter</td><td>Now (এখনই)</td><td>ক</td></tr>
+      <tr><td>B</td><td>Take children and older adults to the shelter</td><td>Now (এখনই)</td><td>খ</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Score sheet</h2>
+  <p class="note">One row per card. Mark Y / N. Write the exact phrase if something was misunderstood.</p>
+  <table>
+    <thead><tr><th>Code</th><th>Card</th><th>Order (1/2)</th><th>Seconds</th><th>Action</th><th>Timing</th><th>Shelter</th><th>Misunderstood phrase / notes</th></tr></thead>
+    <tbody>
+      <tr><td class="blank">P1</td><td></td><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P1</td><td></td><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P2</td><td></td><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P2</td><td></td><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P3</td><td></td><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P3</td><td></td><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P4</td><td></td><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P4</td><td></td><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P5</td><td></td><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P5</td><td></td><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P6</td><td></td><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="blank">P6</td><td></td><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

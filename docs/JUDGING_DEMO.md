@@ -41,6 +41,8 @@ For observed flood comparison, acquire authorized SW269 gauge history and a geor
 
 ### Ready-to-run Bangla pilot prompts
 
+Printable cards, a counterbalanced assignment table and a score sheet are in [`pilot_cards.html`](pilot_cards.html) ([open on the site](https://nahidzaman1996271-sketch.github.io/floodlens/docs/pilot_cards.html)). The card text below is the source.
+
 Show the same heading on every card, **অনুশীলন — কাল্পনিক বন্যা পরিস্থিতি**. Both versions of a case contain the same decision facts, so this pilot measures whether the wording and order help readers find those facts.
 
 | Case | Gauge bulletin | Household alert |
