@@ -4,6 +4,8 @@
 
 <div align="center">
 
+[![CI](https://github.com/nahidzaman1996271-sketch/floodlens/actions/workflows/floodlens-ci.yml/badge.svg)](https://github.com/nahidzaman1996271-sketch/floodlens/actions/workflows/floodlens-ci.yml)
+
 [![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Live Web App](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-success?style=for-the-badge&logo=githubpages&logoColor=white)](https://nahidzaman1996271-sketch.github.io/floodlens/)
@@ -27,6 +29,31 @@
   <img src="assets/hero_mockup.png" alt="FloodLens Mobile App Survival Plan Mockup" width="480"/>
   <p><em>FloodLens mobile concept showing modeled flood timing, a sample shelter, and a household alert.</em></p>
 </div>
+
+---
+
+## 👀 At a Glance (for reviewers)
+
+**What it is:** an end-to-end Python system that turns a river-gauge forecast into a per-household flood plan: when each home and road floods, which shelter to go to, and a bilingual (Bangla + English) alert. All data is synthetic, but the pipeline, API, tests and deployment are real.
+
+| | |
+|---|---|
+| **Forecasting & modeling** | Holt damped-trend smoothing with rainfall coupling · hydrologically connected 8-neighbour BFS flood-fill over a DEM grid · 72-hour building and road impact triage |
+| **LLM & retrieval** | Grounded Claude alerts with local Ollama and template fallbacks · hybrid RAG (vector + BM25 + RRF), HyDE, LLM reranking, corrective RAG and Graph RAG · retrieval evaluated with hit@k / MRR |
+| **Backend & data** | FastAPI REST service · DuckDB analytical store · MCP server exposing the same pipeline as agent tools |
+| **Engineering** | 55 pytest tests · GitHub Actions CI with a scheduled forecast run every 6 hours · Docker + Render deployment · n8n alert workflow · static dashboard on GitHub Pages |
+
+**Live:** [dashboard](https://nahidzaman1996271-sketch.github.io/floodlens/) · [API docs](https://floodlens-api-vq31.onrender.com/docs) (free Render tier, so the first request can take ~1 minute to wake up)
+
+**My role:** Nahid Ibn Zaman, team lead, responsible for system design and the AI pipeline. I wrote 26 of the repository's 29 commits. Full team credits are [below](#-hackathon--team-information).
+
+**Run it in 3 commands:**
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q            # 55 tests
+python scripts/run_demo.py     # writes maps, impact table and JSON to results/
+```
 
 ---
 
@@ -435,53 +462,37 @@ curl http://127.0.0.1:8000/predict
 
 ```
 floodlens/
-├── assets/                          # Presentation graphics, mockups, and README visuals
-│   ├── hero_mockup.png              # Slide 3 mobile survival app mockup
-│   ├── problem_context.png          # Slide 2 flash flood alert in Bangladesh
-│   ├── situation_ground.png         # Slide 1 Red Crescent flood rescue context
-│   ├── system_architecture.png      # High-res 3-stage pipeline architecture diagram
-│   ├── flood_map_hour_1.png         # +1h flood simulation map
-│   ├── flood_map_hour_25.png        # +25h flood simulation map
-│   ├── flood_map_hour_72.png        # +72h flood simulation map
-│   └── impact_table_top15.png       # Top 15 household impact breakdown table
-├── floodlens/                       # Core FloodLens Python Package
-│   ├── __init__.py                  # Package initialization
-│   ├── alerts/                      # Claude LLM alert layer & prompt engineering
-│   │   ├── __init__.py
-│   │   └── claude_alert.py          # Grounded prompt & offline fallback logic
+├── floodlens/                       # Core Python package
+│   ├── pipeline.py                  # Shared cached pipeline used by the API and MCP server
 │   ├── mcp_server.py                # MCP server exposing flood-risk tools (stdio)
-│   ├── pipeline.py                  # Shared cached pipeline used by API + MCP server
-│   ├── api/                         # FastAPI application
-│   │   ├── __init__.py
-│   │   └── main.py                  # REST API routes
-│   ├── data/                        # Hydrological & spatial generation
-│   │   ├── __init__.py
-│   │   └── synthetic.py             # Haor terrain, gauge history & demographic synthesis
-│   ├── models/                      # Analytical and physics modeling
-│   │   ├── __init__.py
-│   │   └── water_level_forecast.py  # Damped-trend smoothing with rainfall coupling
-│   │   ├── flood_propagation.py     # Hydrologically-connected 8-neighbor BFS flood fill
-│   │   └── impact_assessment.py     # Building submersion triage & road access tracking
-│   └── visualization/               # Cartographic and table rendering
-│       ├── __init__.py
-│       └── map_renderer.py          # Matplotlib map & tabular graphic generators
-├── results/                         # Computed outputs from run_demo.py
-│   ├── flood_map_hour_1.png
-│   ├── flood_map_hour_25.png
-│   ├── flood_map_hour_72.png
-│   ├── impact_table_top15.png
-│   └── prediction_export.json
-├── scripts/                         # Operational CLI scripts
-│   ├── run_demo.py                  # End-to-end execution script
-│   └── generate_architecture_graphic.py # Renders system_architecture.png
-├── tests/                           # Robust test suite
-│   ├── test_pipeline.py             # 24 pipeline & API integration tests
-│   └── test_mcp_server.py           # 6 MCP server tool tests
-├── .gitignore                       # Clean Git ignore rules (venv, caches, env)
-├── floodlens_dashboard.html         # Interactive real-time operations monitor
-├── requirements.txt                 # Pinned dependencies
-├── SUBMISSION_DRAFT.md              # CloudCamp submission portal text (Story/Proof/AI)
-└── README.md                        # Project documentation
+│   ├── data/synthetic.py            # Haor terrain, gauge history and household synthesis
+│   ├── models/
+│   │   ├── water_level_forecast.py  # Damped-trend smoothing with rainfall coupling
+│   │   ├── flood_propagation.py     # Hydrologically connected 8-neighbour BFS flood-fill
+│   │   └── impact_assessment.py     # Building and road impact timing and risk tiers
+│   ├── alerts/claude_alert.py       # Grounded alerts: Claude → Ollama/local LLM → template
+│   ├── rag/                         # Chunking, contextual retrieval, BM25, hybrid retriever,
+│   │   │                            #   DuckDB vector store, knowledge graph
+│   │   └── knowledge/               # Flood-preparedness guidance used for retrieval
+│   ├── storage/duckdb_store.py      # DuckDB analytical store for every pipeline run
+│   ├── api/main.py                  # FastAPI routes
+│   └── visualization/map_renderer.py# Matplotlib maps and impact table
+├── tests/                           # 55 pytest tests
+│   ├── test_pipeline.py             # Pipeline and API (24)
+│   ├── test_rag.py                  # Retrieval and graph (12)
+│   ├── test_mcp_server.py           # MCP tools (6)
+│   ├── test_ollama_alert.py         # Local LLM alert fallback (4)
+│   ├── test_duckdb_store.py         # Storage (3)
+│   └── test_n8n_workflow.py         # n8n workflow structure (3)
+├── scripts/                         # Demo, RAG index/eval, model comparison, graphics
+├── workflows/                       # n8n workflow export
+├── .github/workflows/               # CI and scheduled forecast run
+├── results/                         # Generated maps, JSON outputs, evaluations, DuckDB file
+├── assets/                          # README and dashboard graphics, Leaflet, place index
+├── docs/                            # Demo walkthrough and pilot cards
+├── index.html                       # Interactive dashboard (GitHub Pages)
+├── Dockerfile · render.yaml         # Deployment
+└── requirements.txt
 ```
 
 ---
@@ -524,26 +535,9 @@ floodlens/
 
 ---
 
-## 📜 Git Commit Audit & Evaluation Proof
+## 📜 Development History
 
-For hackathon judges and contest evaluators reviewing commit timestamps, code progression, and originality:
-
-| Commit Hash | Timestamp (Asia/Dhaka) | Scope / Conventional Commit Message | Direct GitHub Diff |
-|:---:|:---:|:---|:---:|
-| [`9eb3223`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/9eb3223) | 2026-11-26 00:04:40 | Added bilingual Bangladesh location search and map-only browsing | [View Diff](https://github.com/nahidzaman1996271-sketch/floodlens/commit/9eb3223) |
-| [`9c40775`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/9c40775) | 2026-11-25 23:56:26 | Redesigned the demo, repaired the basemap, and connected the Render model preview | [View Diff](https://github.com/nahidzaman1996271-sketch/floodlens/commit/9c40775) |
-| [`23afd2e`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/23afd2e) | 2026-11-13 15:32:15 | Recorded an end-to-end demo using local Ollama alerts and RAG | [View Diff](https://github.com/nahidzaman1996271-sketch/floodlens/commit/23afd2e) |
-| [`76401fd`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/76401fd) | 2026-11-13 10:29:36 | Added retrieval, Graph RAG, local model comparisons, and CI | [View Diff](https://github.com/nahidzaman1996271-sketch/floodlens/commit/76401fd) |
-| [`4bc27e2`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/4bc27e2) | 2026-10-21 23:47:48 | `docs`: Add comprehensive git commit audit table and submission SHA proof | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/4bc27e2) |
-| [`f23be2c`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/f23be2c) | 2026-10-21 22:29:13 | `feat`: Integrate live Render API backend URL into web app & docs | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/f23be2c) |
-| [`e3c8110`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/e3c8110) | 2026-10-21 22:10:50 | `feat`: Overhaul with authentic Bangladeshi emergency theme, Leaflet GIS mapping, voice alerts, Render config | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/e3c8110) |
-| [`7ce32e6`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/7ce32e6) | 2026-10-21 21:57:33 | `docs`: Add Live Interactive Web App URL and badge | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/7ce32e6) |
-| [`d37060e`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/d37060e) | 2026-10-21 21:54:53 | `feat`: Add index.html for GitHub Pages interactive live web app | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/d37060e) |
-| [`369fcb9`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/369fcb9) | 2026-10-21 21:47:44 | `docs`: Link repository URL in README and SUBMISSION_DRAFT | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/369fcb9) |
-| [`7c104c0`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/7c104c0) | 2026-10-21 21:40:00 | `feat`: Add bilingual Bangla-English localization to alerts and dashboard | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/7c104c0) |
-| [`4f9d10f`](https://github.com/nahidzaman1996271-sketch/floodlens/commit/4f9d10f) | 2026-10-21 21:33:01 | `feat`: Initial commit for FloodLens - CloudCamp Bangladesh Hackathon | [View Diff ↗](https://github.com/nahidzaman1996271-sketch/floodlens/commit/4f9d10f) |
-
-Use the full SHA of the revision that contains the judging package in CloudCamp’s **Commit Code / Submission SHA** field. Run `git rev-parse HEAD` after publishing that revision. The [GitHub history for main](https://github.com/nahidzaman1996271-sketch/floodlens/commits/main/) shows the current published revision.
+Built over six weeks (21 Oct to 30 Nov 2026), from the first hackathon commit to retrieval, local-model evaluation, CI and the redesigned dashboard. See the [full commit history](https://github.com/nahidzaman1996271-sketch/floodlens/commits/main/).
 
 ---
 
