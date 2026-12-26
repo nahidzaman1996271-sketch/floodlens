@@ -92,6 +92,8 @@
   .pin.selected { outline: 3px solid #f0b43c; outline-offset: 1px; }
   .route-draw { stroke-dasharray: 1; animation: draw .7s ease-out; }
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  #alertText { position: fixed; z-index: 1000; inset-inline: 16px; bottom: 20px; width: fit-content; max-width: min(620px, calc(100% - 32px)); margin-inline: auto; padding: 14px 18px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 17px; box-shadow: 0 6px 24px #0005; }
+  #alertText small { display: block; margin-block-start: 6px; color: #c9d6d2; font-size: 13px; }
   footer { padding-block: 16px 32px; border-top: 1px solid var(--line); color: var(--secondary); font-size: 13px; }
   footer p { max-width: 90ch; }
 
@@ -152,6 +154,7 @@
     <section class="card"><h3 data-t="area"></h3><dl id="area"></dl></section>
   </aside>
 </main>
+<div id="alertText" role="status" hidden></div>
 <footer><p data-t="foot"></p></footer>
 
 <script>
@@ -176,7 +179,7 @@ const TEXT = {
     level: 'River level', danger: 'Danger level', homesWet: 'Homes flooded', roadsWet: 'Roads flooded', of: (a, b) => `${a} of ${b}`,
     cap: 'Capacity', people: 'people', height: 'Height', mapLabel: 'Flood simulation map',
     say: (n, r) => r ? `This is a sample flood alert for ${n}. Go to ${r.shelter.en}. The route is ${(r.metres / 1000).toFixed(1)} kilometres.` : `This is a sample flood alert for ${n}. There is no safe road route. Ask for a boat.`,
-    noVoice: 'This browser cannot play voice alerts.',
+    noVoice: 'This device has no English voice, so the alert is shown as text.',
     foot: 'Each map covers 4 km × 4 km in 50 m tiles. Land rises with distance from the river, with small random variation. A road counts as flooded when its tile floods. Bridges stay above water, but their low approaches can flood. Routes assume walking at 3 km/h, and every piece must still be dry when the walker crosses it. Home and shelter names are invented.'
   },
   bn: {
@@ -194,8 +197,8 @@ const TEXT = {
     CRITICAL: 'গুরুতর', HIGH: 'উচ্চ', WATCH: 'নজরদারি', SAFE: 'নিরাপদ', FLOODED: 'প্লাবিত', inH: n => `আর ${n} ঘণ্টা`,
     level: 'নদীর পানি', danger: 'বিপদসীমা', homesWet: 'প্লাবিত বাড়ি', roadsWet: 'ডুবে যাওয়া রাস্তা', of: (a, b) => `${b}টির মধ্যে ${a}টি`,
     cap: 'ধারণক্ষমতা', people: 'জন', height: 'উচ্চতা', mapLabel: 'বন্যা সিমুলেশনের মানচিত্র',
-    say: (n, r) => r ? `এটি একটি নমুনা বন্যা সতর্কতা। ${n}। ${r.shelter.bn}-এ যান। পথ ${(r.metres / 1000).toFixed(1)} কিলোমিটার।` : `এটি একটি নমুনা বন্যা সতর্কতা। ${n}। নিরাপদ সড়কপথ নেই। নৌকার সাহায্য চান।`,
-    noVoice: 'এই ব্রাউজারে অডিও সতর্কতা চলে না।',
+    say: (n, r) => r ? `এটি একটি নমুনা বন্যা সতর্কতা। ${n}। ${r.shelter.bn}ে যান। পথ ${num(r.metres / 1000, 1)} কিলোমিটার।` : `এটি একটি নমুনা বন্যা সতর্কতা। ${n}। নিরাপদ সড়কপথ নেই। নৌকার সাহায্য চান।`,
+    noVoice: 'এই ডিভাইসে বাংলা কণ্ঠ নেই, তাই সতর্কতাটি লেখায় দেখানো হলো।',
     foot: 'প্রতিটি মানচিত্র ৪ × ৪ কিমি, ৫০ মিটারের ঘরে ভাগ করা। নদী থেকে দূরে জমি উঁচু হয়, সঙ্গে সামান্য এলোমেলো তারতম্য। ঘর ডুবলে তার রাস্তাও ডুবেছে ধরা হয়। সেতু পানির ওপরে থাকে, তবে নিচু সংযোগ সড়ক ডুবতে পারে। হাঁটার গতি ঘণ্টায় ৩ কিমি ধরা হয়েছে এবং পার হওয়ার সময় পথের প্রতিটি অংশ শুকনো থাকতে হবে। বাড়ি ও আশ্রয়কেন্দ্রের নাম কাল্পনিক।'
   }
 };
@@ -372,10 +375,12 @@ function saveAddress() {
   try { history.replaceState(null, '', `?${new URLSearchParams({ lang, place: data.key, home: home.id, hour })}`); } catch (_) { /* convenience only */ }
 }
 function setHour(h) {
+  if (alertTimer) stopVoice(); // the spoken route may no longer be right
   hour = Math.max(0, Math.min(72, Math.round(h) || 0));
   drawGround(); drawRoads(); drawRoute(renderPanel()); saveAddress();
 }
 function selectHome(id) {
+  if (alertTimer) stopVoice();
   home = data.homes.find(h => h.id === id) ?? data.homes[5];
   const focused = document.activeElement?.closest?.('#homes');
   drawRoute(renderPanel()); saveAddress();
@@ -431,7 +436,29 @@ function applyLanguage() {
   $('map').setAttribute('aria-label', t().mapLabel);
   $('mainLink').href = `./dashboard.html?lang=${lang}`;
 }
-function stopVoice() { window.speechSynthesis?.cancel(); $('voice').textContent = t().voice; }
+let alertTimer = null;
+function stopVoice() {
+  window.speechSynthesis?.cancel();
+  clearTimeout(alertTimer); alertTimer = null;
+  $('alertText').hidden = true;
+  $('voice').textContent = t().voice;
+}
+/* The alert is always shown as text too, because many laptops have no Bangla voice. */
+function playVoice() {
+  if (!$('alertText').hidden) { stopVoice(); return; }
+  const text = t().say(nameOf(home), plan().hours[hour]);
+  const voice = window.speechSynthesis?.getVoices().find(v => v.lang.toLowerCase().startsWith(lang));
+  $('alertText').textContent = text;
+  if (!voice) $('alertText').append(Object.assign(document.createElement('small'), { textContent: t().noVoice }));
+  $('alertText').hidden = false;
+  $('voice').textContent = t().voiceStop;
+  alertTimer = setTimeout(stopVoice, 15000);
+  if (!voice) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice; u.lang = voice.lang;
+  speechSynthesis.speak(u);
+}
+window.speechSynthesis?.getVoices(); // starts loading the voice list
 
 $('places').addEventListener('click', e => { const b = e.target.closest('[data-place]'); if (b) openPlace(b.dataset.place); });
 $('homes').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) selectHome(b.dataset.id); });
@@ -439,15 +466,7 @@ $('jumps').addEventListener('click', e => { const b = e.target.closest('[data-h]
 $('hour').addEventListener('input', e => { if (timer) play(false); setHour(+e.target.value); });
 $('play').addEventListener('click', () => play(!timer));
 $('lang').addEventListener('click', () => { lang = lang === 'bn' ? 'en' : 'bn'; stopVoice(); applyLanguage(); drawPins(); renderPlaces(); renderPanel(); saveAddress(); });
-$('voice').addEventListener('click', () => {
-  if (!('speechSynthesis' in window)) { alert(t().noVoice); return; }
-  if (speechSynthesis.speaking) { stopVoice(); return; }
-  const u = new SpeechSynthesisUtterance(t().say(nameOf(home), plan().hours[hour]));
-  u.lang = lang === 'bn' ? 'bn-BD' : 'en-US';
-  u.onend = u.onerror = () => { $('voice').textContent = t().voice; };
-  $('voice').textContent = t().voiceStop;
-  speechSynthesis.speak(u);
-});
+$('voice').addEventListener('click', playVoice);
 /* Refit when the width changes (projector, rotation), not when a phone's address bar hides. */
 new ResizeObserver(() => {
   const width = $('map').clientWidth;
