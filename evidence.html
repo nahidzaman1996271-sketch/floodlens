@@ -32,7 +32,7 @@
 </head>
 <body>
 <nav aria-label="FloodLens">
-  <a id="returnMap" href="./"><span class="bn">← FloodLens মানচিত্র</span><span class="en">← FloodLens map</span></a>
+  <a id="returnMap" href="./dashboard.html"><span class="bn">← FloodLens মানচিত্র</span><span class="en">← FloodLens map</span></a>
   <button type="button" id="language"><span class="bn" lang="en">English</span><span class="en" lang="bn">বাংলা</span></button>
 </nav>
 <main>
@@ -45,8 +45,8 @@
     <p class="bn">সুনামগঞ্জের নমুনা বাড়ি B0002 দেখুন। শুরুতে তিনটি সংযোগ সড়কই খোলা। এক ঘণ্টা পর সিমুলেশনে বাড়িটিতে পানি ওঠে এবং দুটি সড়ক ডুবে যায়।</p>
     <p class="en">Follow sample home B0002 in Sunamganj. All three access roads start open. One hour later, the simulation shows water reaching the home and cutting off two roads.</p>
     <div class="case-links">
-      <a href="./?station=sunamganj&amp;home=B0002&amp;hour=0"><span class="bn">শুরুতে মানচিত্র দেখুন</span><span class="en">View map at hour 0</span></a>
-      <a href="./?station=sunamganj&amp;home=B0002&amp;hour=1"><span class="bn">এক ঘণ্টা পর দেখুন</span><span class="en">View map at hour 1</span></a>
+      <a href="./dashboard.html?station=sunamganj&amp;home=B0002&amp;hour=0"><span class="bn">শুরুতে মানচিত্র দেখুন</span><span class="en">View map at hour 0</span></a>
+      <a href="./dashboard.html?station=sunamganj&amp;home=B0002&amp;hour=1"><span class="bn">এক ঘণ্টা পর দেখুন</span><span class="en">View map at hour 1</span></a>
     </div>
   </section>
 
@@ -94,7 +94,7 @@
     const english = language === 'en';
     document.documentElement.lang = english ? 'en' : 'bn';
     document.title = english ? 'FloodLens · Evidence' : 'FloodLens · মূল্যায়ন';
-    const back = new URL('./', location.href);
+    const back = new URL('./dashboard.html', location.href);
     const incoming = new URLSearchParams(location.search);
     for (const key of ['station', 'home', 'hour']) {
       if (incoming.has(key)) back.searchParams.set(key, incoming.get(key));

@@ -8,7 +8,7 @@ A rising river reading tells a union disaster volunteer that a flood is developi
 
 ## What to try
 
-Open the [live dashboard](https://nahidzaman1996271-sketch.github.io/floodlens/), select Sunamganj, and search **B0002**. From hour 0, advance to hour 1 to see the sample home and access roads change state. Open the household plan and play the sample audio in Bangla. The map uses illustrative geography and sample households.
+Open the [dashboard](https://nahidzaman1996271-sketch.github.io/floodlens/dashboard.html), select Sunamganj, and search **B0002**. From hour 0, advance to hour 1 to see the sample home and access roads change state. Open the household plan and play the sample audio in Bangla. The map uses illustrative geography and sample households.
 
 For the corresponding **seed-42 Python case**, use the [reproducible result](results/judging_evaluation.json). B0002 is categorized as critical, its sample cell first floods at hour 1, and the nearest sample shelter is 2.07 km away in a straight line. The backend case contains 102 sample buildings, with 91 modeled as affected within the forecast and 89 flagged critical by hour 10. The dashboard’s summary counts its smaller illustrative map cohort. The [API docs](https://floodlens-api-vq31.onrender.com/docs) show the backend payload.
 

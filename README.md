@@ -1,6 +1,8 @@
 # 🌊 FloodLens — From Flood Warning to Flood Action
 
-**▶ [Try the 60-second demo](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=en&station=sunamganj&home=B0002&hour=0)** ([বাংলায়](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=bn&station=sunamganj&home=B0002&hour=0)): opens Sunamganj at hour 0 with sample home B0002 selected. **Select Hour 1** under *When impacts change*: five sample homes flood and two of the three roads close. The household plan below it has the **Print drill brief** button. All data is simulated.
+**▶ [Open the live simulation](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=en&place=sylhet&home=B0307&hour=0)** ([বাংলায়](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=bn&place=sylhet&home=B0307&hour=0)): real roads and rivers for four places (Sunamganj, Kurigram, Sirajganj, Sylhet), from OpenStreetMap. Choose a home and move the slider: the flood spreads, flooded roads turn red, and the shortest open route to a shelter is found again. Heights, river levels, homes and shelters are simulated. [How it is built](#real-road-simulation).
+
+**▶ [Earlier 60-second dashboard demo](https://nahidzaman1996271-sketch.github.io/floodlens/dashboard.html?lang=en&station=sunamganj&home=B0002&hour=0)** ([বাংলায়](https://nahidzaman1996271-sketch.github.io/floodlens/dashboard.html?lang=bn&station=sunamganj&home=B0002&hour=0)): opens Sunamganj at hour 0 with sample home B0002 selected. **Select Hour 1** under *When impacts change*: five sample homes flood and two of the three roads close. The household plan below it has the **Print drill brief** button. All data is simulated.
 
 <div align="center">
 
@@ -43,7 +45,7 @@
 | **Backend & data** | FastAPI REST service · DuckDB analytical store · MCP server exposing the same pipeline as agent tools |
 | **Engineering** | 55 pytest tests · GitHub Actions CI with a scheduled forecast run every 6 hours · Docker + Render deployment · n8n alert workflow · static dashboard on GitHub Pages |
 
-**Live:** [dashboard](https://nahidzaman1996271-sketch.github.io/floodlens/) · [API docs](https://floodlens-api-vq31.onrender.com/docs) (free Render tier, so the first request can take ~1 minute to wake up)
+**Live:** [simulation](https://nahidzaman1996271-sketch.github.io/floodlens/) · [earlier dashboard](https://nahidzaman1996271-sketch.github.io/floodlens/dashboard.html) · [API docs](https://floodlens-api-vq31.onrender.com/docs) (free Render tier, so the first request can take ~1 minute to wake up)
 
 **My role:** Nahid Ibn Zaman, team lead, responsible for system design and the AI pipeline. I wrote 26 of the repository's 29 commits. Full team credits are [below](#-hackathon--team-information).
 
@@ -54,6 +56,19 @@ pip install -r requirements.txt
 python -m pytest -q            # 55 tests
 python scripts/run_demo.py     # writes maps, impact table and JSON to results/
 ```
+
+---
+
+## Real-road simulation
+
+`index.html` shows four 4 km × 4 km maps made of 50 m tiles. `scripts/build_sim_maps.py` builds them:
+
+1. Road lines, bridges and river shapes come from OpenStreetMap (© OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)).
+2. Land height is simulated. It starts at a 1 m river bank and rises 0.25 m per tile away from the river, up to 9 m, with small random variation and raised shelter ground.
+3. The project's own forecast and flood-fill code give the first hour each tile floods. Hour 0 is the last simulated gauge reading, before any land floods.
+4. A road piece floods when its tile floods. Bridges stay above water, but their low approaches can flood.
+
+`assets/sim-routes.js` finds the shortest open route with Dijkstra's algorithm. A road piece is used only if it is still dry when a person walking at 3 km/h has crossed it. The page needs no map server and also opens straight from disk.
 
 ---
 
@@ -214,7 +229,7 @@ The simulation below illustrates how FloodLens models the inundation wavefront a
 
 ## ClimateSphere judging materials
 
-Open **Evaluation and flood history** in the dashboard header to compare [hour 0](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=en&station=sunamganj&home=B0002&hour=0) with [hour 1](https://nahidzaman1996271-sketch.github.io/floodlens/?lang=en&station=sunamganj&home=B0002&hour=1) for sample home B0002. The return link on the evidence page restores the selected station, household, hour, and language.
+Open **Evaluation and flood history** in the dashboard header to compare [hour 0](https://nahidzaman1996271-sketch.github.io/floodlens/dashboard.html?lang=en&station=sunamganj&home=B0002&hour=0) with [hour 1](https://nahidzaman1996271-sketch.github.io/floodlens/dashboard.html?lang=en&station=sunamganj&home=B0002&hour=1) for sample home B0002. The return link on the evidence page restores the selected station, household, hour, and language.
 
 In **When impacts change**, select a forecast hour to see the homes and roads affected together. Select **Print drill brief** in the household plan to print or save the selected hour, household, shelter, and road conditions in the dashboard language.
 
@@ -490,7 +505,8 @@ floodlens/
 ├── results/                         # Generated maps, JSON outputs, evaluations, DuckDB file
 ├── assets/                          # README and dashboard graphics, Leaflet, place index
 ├── docs/                            # Demo walkthrough and pilot cards
-├── index.html                       # Interactive dashboard (GitHub Pages)
+├── index.html                       # Real-road simulation (GitHub Pages main page)
+├── dashboard.html                   # Earlier interactive dashboard
 ├── Dockerfile · render.yaml         # Deployment
 └── requirements.txt
 ```

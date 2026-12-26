@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FloodLens Bangladesh — বন্যা সিমুলেশন ও জরুরি স্থানান্তর প্ল্যাটফর্ম</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/vendor/leaflet-1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="/>
+<script src="./assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f4f3ee;
+    --surface: #fcfcf8;
+    --raised: #eaece5;
+    --line: #d1d7d0;
+    --ink: #172c32;
+    --secondary: #40565a;
+    --muted: #526564;
+    --blue: #215b78;
+    --water: #237ca9;
+    --flooded: #943d33;
+    --shelter: #285949;
+    --road: #895b23;
+    --font: 'IBM Plex Sans', 'Hind Siliguri', sans-serif;
+    --figures: 'IBM Plex Mono', 'Hind Siliguri', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--font); }
+  h1, h2, h3, h4, p { margin: 0; }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--blue); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .num { font-family: var(--figures); font-variant-numeric: tabular-nums; }
+  .icon { display: inline-block; width: 16px; height: 16px; flex: 0 0 16px; vertical-align: middle; }
+
+  .notice {
+    background: var(--ink);
+    color: #e9eeea;
+    padding: 8px max(24px, calc((100% - 1536px) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    font-size: 12px;
+  }
+  .notice-label { display: flex; align-items: center; gap: 8px; }
+  .notice-label strong { color: white; font-weight: 600; }
+  .notice-label span::before { content: '·'; margin-inline-end: 8px; color: #c0cfca; }
+
+  header, main, footer { width: min(calc(100% - 48px), 1536px); margin-inline: auto; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    padding-block: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-text h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.08; font-weight: 600; letter-spacing: -.05em; }
+  .brand-text h1 span { color: var(--blue); font-weight: 400; }
+  .brand-sub { margin-block-start: 8px; color: var(--secondary); font-size: 14px; }
+  .gauge-widget { display: flex; align-items: center; gap: 16px; padding-inline: 16px; border-inline-start: 1px solid var(--line); unicode-bidi: isolate; }
+  .gauge-meta { min-width: 96px; }
+  .gauge-num { font-size: 24px; line-height: 1.1; }
+  .gauge-lbl, .gauge-stages { color: var(--muted); font-size: 12px; }
+  .gauge-meter-box { width: min(176px, 38vw); }
+  .gauge-track { position: relative; overflow: hidden; height: 6px; background: #dbe2df; }
+  .gauge-fill { height: 100%; background: var(--blue); }
+  .gauge-threshold { position: absolute; inset-block: 0; width: 2px; background: var(--flooded); box-shadow: 0 0 0 1px var(--surface); }
+  .gauge-stages { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-block-start: 4px; }
+  .stage-danger { color: var(--flooded); }
+  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn-siren, .btn-lang, .api-button, .search-pill {
+    min-height: 36px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn-siren:hover, .btn-lang:hover, .search-pill:hover, .btn-siren.playing { background: var(--raised); }
+  .btn-siren.playing { border-color: var(--blue); }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 29vw, 424px); align-items: start; gap: 24px; padding-block: 24px 40px; }
+  .col-map { min-width: 0; position: sticky; top: 16px; }
+  .map-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-block-end: 12px; }
+  .map-heading h2 { font-size: 24px; line-height: 1.25; font-weight: 600; }
+  .station-picker { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+  .station-picker label { font-size: 13px; color: var(--secondary); }
+  .station-picker select {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .map-frame { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .map-search { position: relative; z-index: 2; }
+  .location-results {
+    position: absolute; inset: 100% 0 auto; max-height: min(320px, 45vh);
+    margin: 0; padding: 4px; overflow: auto; list-style: none;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 0 0 8px 8px;
+  }
+  .location-results li + li { border-top: 1px solid var(--line); }
+  .location-results button {
+    display: grid; gap: 2px; width: 100%; padding: 8px 12px; border: 0;
+    border-radius: 4px; background: var(--surface); color: var(--ink); text-align: start;
+  }
+  .location-results button:hover, .location-results button:focus-visible { background: var(--raised); }
+  .location-results button:focus-visible { outline-offset: -2px; }
+  .location-results small { font-size: 12px; color: var(--secondary); }
+  .location-status { padding: 8px 12px; color: var(--secondary); font-size: 13px; }
+  .location-status:empty { margin: 0; padding: 0; }
+  .map-only-notice {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+    color: var(--secondary); font-size: 13px;
+  }
+  .map-only-notice[hidden], .location-results[hidden] { display: none; }
+  #mapOnlyText strong { display: block; color: var(--ink); }
+  .browsing-place main { grid-template-columns: minmax(0, 1fr); }
+  .browsing-place :is(.col-sidebar, .gauge-widget, .btn-siren, .timeline-bar, .map-legend-card) { display: none; }
+  .map-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--secondary);
+  }
+  .map-search-bar input { flex: 1; min-width: 112px; min-height: 36px; padding: 4px; border: 0; background: transparent; color: var(--ink); }
+  .map-search-bar input::placeholder { color: var(--muted); opacity: 1; }
+  .pills-container { display: flex; flex-wrap: wrap; gap: 4px; }
+  .search-pill { min-height: 32px; }
+  .map-stage { position: relative; }
+  #leafletMap { z-index: 0; width: 100%; height: clamp(340px, 56vh, 664px); background: #dbe3e2; }
+  .leaflet-container { font-family: var(--font); }
+  .leaflet-tile-pane { filter: saturate(.76); }
+  .leaflet-container .leaflet-control-attribution { font-size: 11px; }
+  .leaflet-container a { color: var(--blue); }
+  .leaflet-container a:focus-visible { outline-offset: -3px; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
+  .leaflet-popup-content { line-height: 1.5; }
+  .leaflet-popup-content h3 { font-size: 16px; font-weight: 600; }
+  .leaflet-popup-content p { margin-block: 4px; }
+  .map-legend-card {
+    position: absolute;
+    z-index: 1;
+    bottom: 24px;
+    left: 12px;
+    max-width: calc(100% - 24px);
+    padding: 8px 12px;
+    color: var(--secondary);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  .legend-swatch { width: 16px; height: 12px; flex: 0 0 16px; display: grid; place-items: center; }
+  .legend-swatch::before { content: ''; display: block; }
+  .legend-shelter::before { width: 8px; height: 8px; background: var(--shelter); border-radius: 2px; }
+  .legend-home::before { width: 8px; height: 8px; background: var(--flooded); border-radius: 50%; }
+  .legend-water::before { width: 14px; height: 9px; border: 1px solid var(--water); background: #add2e4; }
+  .legend-road::before { width: 16px; border-top: 2px solid var(--road); }
+  .legend-route::before { width: 16px; border-top: 2px dashed var(--shelter); }
+  .map-point { display: grid; place-items: center; width: 100%; height: 100%; border: 2px solid white; color: white; background: var(--road); border-radius: 50%; }
+  .map-point--flooded { background: var(--flooded); }
+  .map-point--selected { outline: 2px solid var(--ink); }
+  .map-point--shelter { background: var(--shelter); border-radius: 6px; }
+
+  .timeline-bar { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
+  .btn-play { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 1px solid var(--ink); border-radius: 6px; background: var(--ink); color: white; }
+  .btn-play:hover { background: var(--blue); border-color: var(--blue); }
+  .scrubber-wrap { flex: 1; min-width: 0; }
+  .scrubber-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .scrubber-head strong { color: var(--ink); font-weight: 600; }
+  #currentHourDisplay { color: var(--blue); }
+  .scrubber-slider { display: block; width: 100%; margin: 4px 0 0; accent-color: var(--blue); cursor: pointer; }
+  .timeline-ticks { display: flex; justify-content: space-between; padding-inline: 2px; margin-top: 4px; color: var(--muted); font-size: 11px; }
+
+  .col-sidebar { min-width: 0; border-top: 2px solid var(--ink); }
+  .sidebar-section { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .section-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
+  .section-title h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .section-tag { color: var(--muted); font-size: 12px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--line); gap: 1px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .kpi-card { min-width: 0; padding: 12px; background: var(--surface); }
+  .kpi-val { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; }
+  .kpi-card.info .kpi-val { color: var(--blue); }
+  .kpi-lbl { margin-top: 4px; font-size: 13px; color: var(--secondary); }
+  .api-button { color: var(--blue); }
+  .api-button:hover { background: var(--raised); }
+  .api-button:disabled { opacity: .65; cursor: wait; }
+  .evidence-link { display: inline-flex; align-items: center; min-height: 36px; padding-inline: 4px; color: var(--blue); font-size: 14px; text-underline-offset: 3px; }
+  #apiStatus { color: var(--secondary); font-size: 13px; }
+  #apiStatus:not(:empty) { margin-top: 8px; }
+  .survival-card { background: var(--surface); padding: 16px; border: 1px solid var(--line); border-inline-start: 3px solid var(--shelter); border-radius: 8px; }
+  .survival-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+  .survival-card-head h3 { font-size: 17px; font-weight: 600; }
+  .impact-hours { display:grid; gap:4px; margin-top:10px; }
+  .impact-hours button { display:grid; grid-template-columns:minmax(58px,auto) 1fr; align-items:baseline; gap:12px; min-height:38px; padding:6px 10px; text-align:start; font:inherit; font-size:14px; background:var(--surface); border:1px solid var(--line); border-radius:4px; color:var(--ink); }
+  .impact-hours button[aria-current="step"] { border-color:var(--blue); box-shadow:inset 3px 0 var(--blue); }
+  .impact-hours strong { color:var(--blue); }
+  .risk-label { color: var(--secondary); font-size: 12px; font-weight: 600; }
+  .risk-label[data-risk="CRITICAL"] { color: var(--flooded); }
+  .risk-label[data-risk="HIGH"] { color: var(--road); }
+  .survival-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 12px; padding-block: 8px; border-block: 1px solid var(--line); }
+  .sm-lbl { font-size: 12px; color: var(--muted); }
+  .sm-val { font-size: 17px; }
+  #spAssignedShelter, .action-checklist { color: var(--secondary); font-size: 13px; }
+  .action-checklist { margin: 8px 0 0; padding-inline-start: 18px; }
+  .action-checklist li + li { margin-top: 4px; }
+  .road-row, .alert-card { padding: 12px 0; border-top: 1px solid var(--line); }
+  .road-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 12px; }
+  .road-name, .alert-card-head { font-weight: 600; }
+  .road-horizon { color: var(--muted); font-size: 12px; }
+  .road-status-pill { flex-shrink: 0; max-width: 40%; font-size: 12px; text-align: end; }
+  .road-status-pill.closed { color: var(--flooded); }
+  .road-status-pill.at_risk { color: var(--road); }
+  .alert-card { color: var(--secondary); font-size: 13px; }
+  .alert-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 4px; color: var(--ink); }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px 24px; border-top: 1px solid var(--line); padding-block: 16px 24px; color: var(--muted); font-size: 12px; }
+  #teamFoot { display: block; margin-top: 4px; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .footer-links a { text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+
+  @media (max-width: 920px) {
+    main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .col-map { position: static; }
+  }
+  @media (max-width: 600px) {
+    .notice { padding-inline: 16px; flex-wrap: wrap; }
+    header, main, footer { width: calc(100% - 32px); }
+    header { padding-block: 16px; }
+    .brand-block { width: 100%; }
+    .gauge-widget { padding-inline: 0; border: 0; gap: 8px; }
+    .gauge-meta { min-width: 80px; }
+    .map-heading h2 { font-size: 21px; }
+    .map-heading { align-items: flex-start; }
+    .station-picker select { max-width: min(264px, 70vw); }
+    .pills-container { width: 100%; }
+    .map-search-bar { padding-inline: 8px; }
+    #leafletMap { height: 390px; }
+    .map-legend-card { padding: 4px 8px; font-size: 11px; }
+    .section-title { margin-bottom: 8px; }
+  }
+  #briefContext { display:none; }
+  @media print {
+    body { background:white; color:black; }
+    header, main { display:block; width:100%; }
+    .notice { background:white; color:black; }
+    .notice strong, .notice span { color:black; }
+    .top-actions, .gauge-widget, .col-map, footer, #printPlan, .sidebar-section { display:none; }
+    #briefContext, .sidebar-section.print-section { display:block; }
+    .print-section { break-inside:avoid; }
+    .survival-card { background:white; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Demo data notice -->
+<div class="notice">
+  <div class="notice-label">
+    <strong id="demoBadge">হ্যাকাথন ডেমো</strong>
+    <span id="demoNotice">সিমুলেশনের নমুনা তথ্য</span>
+  </div>
+  <span id="demoUse">বাস্তব জরুরি সিদ্ধান্তের জন্য সরকারি সতর্কতা অনুসরণ করুন।</span>
+</div>
+
+<!-- 2. MAIN HEADER -->
+<header>
+  <div class="brand-block">
+    <div class="brand-text">
+      <h1>FloodLens <span>Bangladesh</span></h1>
+      <div class="brand-sub" id="headerTagline">এলাকাভিত্তিক বন্যা ও আশ্রয় পরিকল্পনার সিমুলেশন</div>
+    </div>
+  </div>
+
+  <!-- River Gauge Widget -->
+  <div class="gauge-widget">
+    <div class="gauge-meta">
+      <div class="gauge-num num" id="valGauge">5.08m</div>
+      <div class="gauge-lbl" id="lblGaugeStatus">সিমুলেশনের পানি সমতল</div>
+    </div>
+    <div class="gauge-meter-box">
+      <div class="gauge-track" aria-hidden="true">
+        <div class="gauge-fill" id="barGauge"></div>
+        <span class="gauge-threshold" id="gaugeThreshold"></span>
+      </div>
+      <div class="gauge-stages">
+        <span class="stage-danger" id="txtDangerMark">বিপদসীমা ৬.৫০মি</span>
+        <span id="severeMark">মারাত্মক ৮.০০মি</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="top-actions">
+    <a class="evidence-link" href="./">নতুন মানচিত্র · New map</a>
+    <a class="evidence-link" id="evidenceLink" href="./evidence.html">মূল্যায়ন ও ঐতিহাসিক সূত্র</a>
+    <button class="btn-siren" id="sirenBtn" onclick="toggleVoiceAlert()">
+      <span id="sirenIcon" class="icon" aria-hidden="true"></span> <span id="sirenText">নমুনা অডিও সতর্কতা</span>
+    </button>
+    <button class="btn-lang" onclick="toggleLanguage()">
+      <span id="langSwitchText">English</span>
+    </button>
+  </div>
+</header>
+
+<!-- 3. MAIN WORKSPACE (MAP + SIDEBAR) -->
+<main>
+  <!-- MAP COLUMN -->
+  <div class="col-map">
+    <div class="map-heading">
+      <h2 id="mapHeading">বন্যা পরিস্থিতির মানচিত্র</h2>
+      <div class="station-picker">
+        <label for="stationSelect" id="lblStation">স্টেশন:</label>
+        <select id="stationSelect" onchange="changeStation(this.value)">
+          <option value="sunamganj" selected>সুনামগঞ্জ (সুরমা নদী — হাওর বেসিন)</option>
+          <option value="kurigram">কুড়িগ্রাম (ব্রহ্মপুত্র নদ — উত্তরাঞ্চল)</option>
+          <option value="sirajganj">সিরাজগঞ্জ (যমুনা নদী — মধ্যবর্তী)</option>
+          <option value="sylhet">সিলেট সদর (কুশিয়ারা নদী)</option>
+        </select>
+      </div>
+    </div>
+    <div class="map-frame">
+      <!-- Search Bar -->
+      <form class="map-search" id="locationSearch" role="search">
+        <div class="map-search-bar">
+          <span id="searchIcon" class="icon" aria-hidden="true"></span>
+          <input type="text" id="searchInput" aria-label="স্থান, স্টেশন বা বাড়ির আইডি খুঁজুন" placeholder="যেমন কুয়াকাটা, সিলেট বা B0301" autocomplete="off" spellcheck="false" maxlength="120">
+          <div class="pills-container">
+            <button type="button" class="search-pill" id="quickHome" onclick="quickSelect(activeStation.households[0].id)">নমুনা বাড়ি</button>
+            <button type="button" class="search-pill" id="quickShelter" onclick="quickSelect(activeStation.shelters[0].id)">নমুনা আশ্রয়কেন্দ্র</button>
+          </div>
+        </div>
+        <p class="location-status" id="locationStatus" role="status"></p>
+        <ul class="location-results" id="locationResults" hidden></ul>
+      </form>
+      <div class="map-only-notice" id="mapOnlyNotice" hidden>
+        <p id="mapOnlyText" role="status"></p>
+        <button class="search-pill" type="button" id="returnToScenario">সিমুলেশনে ফিরুন</button>
+      </div>
+      <div class="map-stage">
+      <div id="leafletMap"></div>
+
+      <!-- Map Legend -->
+      <div class="map-legend-card">
+        <div class="legend-item">
+          <span class="legend-swatch legend-shelter" aria-hidden="true"></span>
+          <span id="legShelter">নমুনা আশ্রয়কেন্দ্র</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch legend-home" aria-hidden="true"></span>
+          <span id="legCritical">প্লাবিত বাড়ি</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch legend-water" aria-hidden="true"></span>
+          <span id="legWater">সিমুলেশনে প্লাবিত এলাকা</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch legend-road" aria-hidden="true"></span>
+          <span id="legRoad">ঝুঁকিপূর্ণ সড়ক</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch legend-route" aria-hidden="true"></span>
+          <span id="legRoute">আশ্রয়কেন্দ্রের দিক</span>
+        </div>
+      </div>
+
+      </div>
+      <!-- Timeline Scrubber -->
+      <div class="timeline-bar">
+        <button class="btn-play" id="btnPlay" aria-label="সিমুলেশন চালান বা থামান" onclick="togglePlaySimulation()" aria-pressed="false"></button>
+        <div class="scrubber-wrap">
+          <div class="scrubber-head">
+            <span><strong id="lblTimeline">সিমুলেশনের সময়</strong> <span class="num" id="currentHourDisplay">+১ ঘণ্টা</span></span>
+            <span id="timelineForecastRange">৭২ ঘণ্টার সিমুলেশন</span>
+          </div>
+          <input type="range" class="scrubber-slider" id="hourSlider" aria-label="সিমুলেশনের ঘণ্টা" min="0" max="72" value="1" oninput="onHourSliderChange(this.value)" onchange="syncAddressBar()">
+          <div class="timeline-ticks num" id="timelineTicks" aria-hidden="true"><span>০</span><span>২৪</span><span>৪৮</span><span>৭২</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR CONTROL CENTER -->
+  <div class="col-sidebar">
+    <p id="briefContext"></p>
+    <!-- Impact Summary KPIs -->
+    <div class="sidebar-section">
+      <div class="section-title">
+        <h2 id="titleSummary">নমুনা প্রভাব</h2>
+        <span class="section-tag" id="tagLocality">সুনামগঞ্জ হাওর মডেল</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card critical">
+          <div class="kpi-val num" id="kpiAtRisk">৮৯.২%</div>
+          <div class="kpi-lbl" id="lblKpiAtRisk">বসতবাড়ি প্লাবনের ঝুঁকিতে</div>
+        </div>
+        <div class="kpi-card critical">
+          <div class="kpi-val num" id="kpiCritical">৮৯টি</div>
+          <div class="kpi-lbl" id="lblKpiCritical">জরুরি স্থানান্তর প্রয়োজন (&lt;১০ঘণ্টা)</div>
+        </div>
+        <div class="kpi-card warning">
+          <div class="kpi-val num" id="kpiRoads">২ / ৩টি</div>
+          <div class="kpi-lbl" id="lblKpiRoads">সংযোগ সড়ক জলমগ্ন</div>
+        </div>
+        <div class="kpi-card info">
+          <div class="kpi-val num" id="kpiTimeToDanger">৬.০ ঘণ্টা</div>
+          <div class="kpi-lbl" id="lblKpiTime">বিপদসীমা অতিক্রমের বাকি</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="sidebar-section" aria-labelledby="impactHoursTitle">
+      <h2 id="impactHoursTitle">কখন কী বদলায়</h2>
+      <div class="impact-hours" id="impactHours"></div>
+    </section>
+
+    <div class="sidebar-section">
+      <div class="section-title"><h2 id="apiTitle">মডেলের নমুনা ফলাফল</h2></div>
+      <button type="button" class="api-button" id="apiCheck">API মডেল চালান</button>
+      <p id="apiStatus" role="status"></p>
+    </div>
+
+    <!-- Personal Survival Plan Card (Dynamic for Clicked/Searched Home) -->
+    <div class="sidebar-section print-section">
+      <div class="section-title">
+        <h2 id="titleSurvivalPlan">পরিবারের স্থানান্তর পরিকল্পনা</h2>
+        <span class="section-tag" id="tagSelectedHome">বাড়ি #B0002</span>
+      </div>
+      <div class="survival-card">
+        <div class="survival-card-head">
+          <h3 id="spHomeName">আব্দুল করিমের পরিবার (চর বন্দর)</h3>
+          <span class="risk-label" id="spRiskBadge">জরুরি ঝুঁকি (CRITICAL)</span>
+        </div>
+        <div class="survival-metrics">
+          <div class="sm-item">
+            <div class="sm-lbl" id="spLblFloodTime">পানি ওঠার বাকি</div>
+            <div class="sm-val num" id="spValFloodTime">১ ঘণ্টা</div>
+          </div>
+          <div class="sm-item">
+            <div class="sm-lbl" id="spLblShelterDist">আশ্রয়কেন্দ্রের দূরত্ব</div>
+            <div class="sm-val num" id="spValShelterDist">২.০৭ কিমি</div>
+          </div>
+        </div>
+        <p id="spAssignedShelter">
+          <strong>নির্ধারিত আশ্রয়:</strong> চর বন্দর প্রাথমিক বিদ্যালয় আশ্রয়কেন্দ্র
+        </p>
+        <ul class="action-checklist" id="spActionList">
+          <li>শিশু, প্রবীণ ও জরুরি ওষুধ আগে সরিয়ে নিন।</li>
+          <li>সড়কের অবস্থা নিচের তালিকায় দেখুন।</li>
+          <li>জমির ফসল ও গবাদিপশু উঁচু বাঁধে নিরাপদ করুন।</li>
+        </ul>
+        <button type="button" class="search-pill" id="printPlan">অনুশীলনের পরিকল্পনা প্রিন্ট করুন</button>
+      </div>
+    </div>
+
+    <!-- Road Access Status -->
+    <div class="sidebar-section print-section">
+      <div class="section-title">
+        <h2 id="titleRoads">সড়কের অবস্থা</h2>
+        <span class="section-tag" id="tagRoadCount">৩টি রাস্তা মনিটরকৃত</span>
+      </div>
+      <div id="roadsListContainer">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+
+    <!-- Priority Localized Alerts -->
+    <div class="sidebar-section">
+      <div class="section-title">
+        <h2 id="titleAlerts">পরিবারের নমুনা সতর্কতা</h2>
+        <span class="section-tag" id="tagAlertCount">৫টি জরুরি অ্যালার্ট</span>
+      </div>
+      <div id="alertsContainer">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 4. FOOTER -->
+<footer>
+  <div>
+    <span>FloodLens Bangladesh · আন্তর্জাতিক এআই বিল্ডার্স কংগ্রেস ও ক্লাউডক্যাম্প বাংলাদেশ হ্যাকাথন ২০২৬</span>
+    <span id="teamFoot">টিম: ক্যান্ডি ক্রাশ (Nahid Ibn Zaman, Farhan Ishraq Ifti, Tahmid Rashid Pranjol, Mahmuda Khanum)</span>
+  </div>
+  <div class="footer-links">
+    <a href="https://github.com/nahidzaman1996271-sketch/floodlens" target="_blank">GitHub Repository</a>
+    <a href="https://github.com/nahidzaman1996271-sketch/floodlens/blob/main/SUBMISSION_DRAFT.md" target="_blank">Submission Draft</a>
+    <a href="https://www.geonames.org/export/" target="_blank" rel="noopener">Place names by GeoNames</a>
+    <a id="apiDocs" href="https://floodlens-api-vq31.onrender.com/docs" target="_blank" rel="noopener">API docs</a>
+  </div>
+</footer>
+
+<script>
+/* =====================================================================
+   BILINGUAL DICTIONARY (BANGLA & ENGLISH)
+   ===================================================================== */
+let currentLang = 'bn';
+
+// Lucide line icons, https://lucide.dev/license
+const iconPaths = {
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  audio: '<path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',
+  house: '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>',
+  shelter: '<path d="M12 22v-5m-7 5V9m14 13V9M3 22h18M2 10l10-7 10 7M8 13h.01M16 13h.01M12 13h.01"/>',
+  play: '<path d="m8 5 12 7-12 7z"/>',
+  pause: '<path d="M9 5v14m6-14v14"/>'
+};
+
+function lineIcon(name) {
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
+}
+
+function formatNumber(value, digits = 0) {
+  return new Intl.NumberFormat(currentLang === 'bn' ? 'bn-BD' : 'en', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  }).format(value);
+}
+
+function riskLabel(risk) {
+  const bn = { CRITICAL: 'গুরুতর', HIGH: 'উচ্চ', WATCH: 'নজরদারি' };
+  const en = { CRITICAL: 'Critical', HIGH: 'High', WATCH: 'Watch' };
+  return (currentLang === 'bn' ? bn : en)[risk] ?? risk;
+}
+
+const I18N = {
+  bn: {
+    mapHeading: "বন্যা পরিস্থিতির মানচিত্র",
+    legRoute: "আশ্রয়কেন্দ্রের দিক",
+    demoBadge: "হ্যাকাথন ডেমো",
+    demoNotice: "সিমুলেশনের নমুনা তথ্য",
+    demoUse: "বাস্তব জরুরি সিদ্ধান্তের জন্য সরকারি সতর্কতা অনুসরণ করুন।",
+    headerTagline: "এলাকাভিত্তিক বন্যা ও আশ্রয় পরিকল্পনার সিমুলেশন",
+    lblStation: "স্টেশন",
+    lblGaugeStatus: "সিমুলেশনের পানি সমতল",
+    sirenText: "নমুনা অডিও সতর্কতা",
+    sirenStop: "অডিও বন্ধ করুন",
+    langSwitchText: "English",
+    legShelter: "নমুনা আশ্রয়কেন্দ্র",
+    legCritical: "প্লাবিত বাড়ি",
+    legWater: "সিমুলেশনে প্লাবিত এলাকা",
+    legRoad: "ঝুঁকিপূর্ণ সড়ক",
+    lblTimeline: "সিমুলেশনের সময়",
+    timelineForecastRange: "৭২ ঘণ্টার সিমুলেশন",
+    titleSummary: "নমুনা প্রভাব",
+    lblKpiAtRisk: "বসতবাড়ি প্লাবনের ঝুঁকিতে",
+    lblKpiCritical: "জরুরি স্থানান্তর প্রয়োজন (<১০ঘণ্টা)",
+    lblKpiRoads: "সংযোগ সড়ক জলমগ্ন",
+    lblKpiTime: "বিপদসীমা অতিক্রমের বাকি",
+    titleSurvivalPlan: "পরিবারের স্থানান্তর পরিকল্পনা",
+    titleRoads: "সড়কের অবস্থা",
+    titleAlerts: "পরিবারের নমুনা সতর্কতা",
+  },
+  en: {
+    mapHeading: "Flood scenario map",
+    legRoute: "Direction to shelter",
+    demoBadge: "Hackathon demo",
+    demoNotice: "Simulated scenario data",
+    demoUse: "Follow official warnings for real emergencies.",
+    headerTagline: "Neighborhood flood and shelter planning simulation",
+    lblStation: "Station",
+    lblGaugeStatus: "Simulated river level",
+    sirenText: "Play sample voice alert",
+    sirenStop: "Stop Audio",
+    langSwitchText: "বাংলা",
+    legShelter: "Sample shelter",
+    legCritical: "Flooded home",
+    legWater: "Simulated flood extent",
+    legRoad: "Road at risk",
+    lblTimeline: "Forecast hour",
+    timelineForecastRange: "72-hour simulation",
+    titleSummary: "Scenario impact",
+    lblKpiAtRisk: "Buildings at Inundation Risk",
+    lblKpiCritical: "Critical Evacuation Needed (<10h)",
+    lblKpiRoads: "Egress Roads Cut Off",
+    lblKpiTime: "Hours to Danger Threshold",
+    titleSurvivalPlan: "Household plan",
+    titleRoads: "Road conditions",
+    titleAlerts: "Sample household alerts",
+  }
+};
+
+/* =====================================================================
+   REGIONAL STATIONS DATA (BANGLADESH RIVER BASINS)
+   ===================================================================== */
+const STATIONS = {
+  sunamganj: {
+    name: "সুনামগঞ্জ (সুরমা নদী)",
+    nameEn: "Sunamganj (Surma River)",
+    coords: [25.066, 91.405],
+    zoom: 13,
+    localityName: "চর বন্দর ইউনিয়ন, সুনামগঞ্জ",
+    localityNameEn: "Char Bandar Union, Sunamganj",
+    currentGauge: 5.08,
+    dangerGauge: 6.50,
+    severeGauge: 8.00,
+    shelters: [
+      { id: "S1", name: "চর বন্দর সরকারি প্রাথমিক বিদ্যালয় কাম আশ্রয়কেন্দ্র", nameEn: "Char Bandar Govt Primary School Shelter", coords: [25.076, 91.425], elevation: 14.5, capacity: 850 },
+      { id: "S2", name: "তাহিরপুর বহুমুখী বন্যা আশ্রয়কেন্দ্র", nameEn: "Tahirpur Cyclone & Flood Shelter", coords: [25.052, 91.385], elevation: 13.8, capacity: 1200 }
+    ],
+    roads: [
+      { id: "R1", name: "গ্রাম সংযোগ সড়ক ১ (চর বন্দর)", nameEn: "Village Access Road 1 (Char Bandar)", hoursToCut: 1, status: "closed", path: [[25.068, 91.395], [25.071, 91.405], [25.073, 91.415]] },
+      { id: "R2", name: "হাওর তীরবর্তী বেরিবাঁধ সড়ক", nameEn: "Haor Embankment Dyke Route", hoursToCut: 1, status: "closed", path: [[25.060, 91.398], [25.062, 91.412], [25.065, 91.428]] },
+      { id: "R3", name: "সুনামগঞ্জ উপজেলা সংযোগ সড়ক (উঁচু বাঁধ)", nameEn: "Sunamganj Connector Highway (High Ground)", hoursToCut: 13, status: "at_risk", path: [[25.080, 91.390], [25.078, 91.410], [25.076, 91.425]] }
+    ],
+    households: [
+      { id: "B0002", name: "আব্দুল করিমের পরিবার", nameEn: "Abdul Karim Homestead", coords: [25.069, 91.402], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 2.07 },
+      { id: "B0003", name: "রফিকুল ইসলামের বাড়ি", nameEn: "Rafiqul Islam Homestead", coords: [25.067, 91.406], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 2.20 },
+      { id: "B0004", name: "নুরুল হক মাতব্বরের বাড়ি", nameEn: "Nurul Haque Matabbar Bari", coords: [25.064, 91.412], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 1.63 },
+      { id: "B0005", name: "ফাতেমা বেগমের পরিবার", nameEn: "Fatema Begum Homestead", coords: [25.072, 91.410], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 1.54 },
+      { id: "B0014", name: "চর বন্দর বাজারঘাট ও ক্লিনিক", nameEn: "Char Bandar Bazaar Ghat & Clinic", coords: [25.063, 91.418], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 1.35 },
+      { id: "B0022", name: "সোবহান মিয়ার বাড়ি", nameEn: "Sobhan Mia Homestead", coords: [25.075, 91.395], hours: 8, risk: "HIGH", shelter: "S2", dist: 2.45 },
+      { id: "B0035", name: "দেলোয়ার হোসেনের বাড়ি", nameEn: "Delwar Hossain Homestead", coords: [25.082, 91.415], hours: 18, risk: "WATCH", shelter: "S1", dist: 0.95 }
+    ]
+  },
+  kurigram: {
+    name: "কুড়িগ্রাম (ব্রহ্মপুত্র নদ)",
+    nameEn: "Kurigram (Brahmaputra River)",
+    coords: [25.807, 89.636],
+    zoom: 13,
+    localityName: "যাত্রাপুর ইউনিয়ন, কুড়িগ্রাম",
+    localityNameEn: "Jatrapur Union, Kurigram",
+    currentGauge: 6.12,
+    dangerGauge: 6.80,
+    severeGauge: 8.20,
+    shelters: [
+      { id: "S1", name: "যাত্রাপুর উচ্চ বিদ্যালয় কাম আশ্রয়কেন্দ্র", nameEn: "Jatrapur High School Flood Shelter", coords: [25.815, 89.650], elevation: 15.2, capacity: 1100 }
+    ],
+    roads: [
+      { id: "R1", name: "যাত্রাপুর-কুড়িগ্রাম শহর সংযোগ সড়ক", nameEn: "Jatrapur-Kurigram Town Connector", hoursToCut: 4, status: "at_risk", path: [[25.800, 89.620], [25.810, 89.635], [25.815, 89.650]] }
+    ],
+    households: [
+      { id: "B0101", name: "রহিম শেখের বাড়ি (চিলমারী চর)", nameEn: "Rahim Sheikh Homestead", coords: [25.802, 89.632], hours: 3, risk: "CRITICAL", shelter: "S1", dist: 1.85 }
+    ]
+  },
+  sirajganj: {
+    name: "সিরাজগঞ্জ (যমুনা নদী)",
+    nameEn: "Sirajganj (Jamuna River)",
+    coords: [24.453, 89.708],
+    zoom: 13,
+    localityName: "কাশিখায়া ইউনিয়ন, সিরাজগঞ্জ",
+    localityNameEn: "Kashikhaya Union, Sirajganj",
+    currentGauge: 12.80,
+    dangerGauge: 13.35,
+    severeGauge: 14.50,
+    shelters: [
+      { id: "S1", name: "সিরাজগঞ্জ শহর রক্ষা বাঁধ কাম আশ্রয়শিবির", nameEn: "Sirajganj Embankment Flood Shelter", coords: [24.460, 89.715], elevation: 16.0, capacity: 1500 }
+    ],
+    roads: [
+      { id: "R1", name: "যমুনা বাঁধ পশ্চাৎ সড়ক", nameEn: "Jamuna Dyke Access Road", hoursToCut: 6, status: "at_risk", path: [[24.445, 89.700], [24.455, 89.710], [24.460, 89.715]] }
+    ],
+    households: [
+      { id: "B0201", name: "মোখলেসুর রহমানের বাড়ি", nameEn: "Mokhlesur Rahman Homestead", coords: [24.450, 89.704], hours: 4, risk: "CRITICAL", shelter: "S1", dist: 1.60 }
+    ]
+  },
+  sylhet: {
+    name: "সিলেট সদর (কুশিয়ারা নদী)",
+    nameEn: "Sylhet Sadar (Kushiyara River)",
+    coords: [24.894, 91.868],
+    zoom: 13,
+    localityName: "বালাগঞ্জ ইউনিয়ন, সিলেট",
+    localityNameEn: "Balaganj Union, Sylhet",
+    currentGauge: 8.45,
+    dangerGauge: 9.20,
+    severeGauge: 10.50,
+    shelters: [
+      { id: "S1", name: "বালাগঞ্জ সরকারি কলেজ আশ্রয়কেন্দ্র", nameEn: "Balaganj Govt College Shelter", coords: [24.902, 91.880], elevation: 16.5, capacity: 1350 }
+    ],
+    roads: [
+      { id: "R1", name: "কুশিয়ারা তীরবর্তী শেরপুর রোড", nameEn: "Sherpur Kushiyara Riverside Road", hoursToCut: 2, status: "closed", path: [[24.885, 91.860], [24.895, 91.870], [24.902, 91.880]] }
+    ],
+    households: [
+      { id: "B0301", name: "জালাল আহমদ চৌধুরীর বাড়ি", nameEn: "Jalal Ahmed Choudhury Bari", coords: [24.890, 91.865], hours: 2, risk: "CRITICAL", shelter: "S1", dist: 1.70 }
+    ]
+  }
+};
+
+let activeStation = STATIONS.sunamganj;
+let currentSimulationHour = 1;
+let map = null;
+let floodLayerGroup = null;
+let markersLayerGroup = null;
+const homePoints = new Map();
+let routePolyline = null;
+let simulationInterval = null;
+let isPlaying = false;
+let selectedHousehold = null;
+
+/* =====================================================================
+   LEAFLET MAP INITIALIZATION
+   ===================================================================== */
+function initMap() {
+  map = L.map('leafletMap', {
+    zoomControl: true,
+    attributionControl: true
+  }).setView(activeStation.coords, window.innerWidth <= 600 ? activeStation.zoom - 1 : activeStation.zoom);
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+  }).addTo(map);
+
+  floodLayerGroup = L.layerGroup().addTo(map);
+  markersLayerGroup = L.layerGroup().addTo(map);
+
+  renderStationMapElements();
+}
+
+/* =====================================================================
+   RENDER MAP ELEMENTS (SURMA RIVER, INUNDATION, SHELTERS, HOMES)
+   ===================================================================== */
+function renderStationMapElements({ pan = false } = {}) {
+  if (browsePlace) return;
+  floodLayerGroup.clearLayers();
+  markersLayerGroup.clearLayers();
+  homePoints.clear();
+  if (routePolyline) map.removeLayer(routePolyline);
+
+  const c = activeStation.coords;
+
+  // 1. Surma River Main Vector Channel
+  const riverCoords = [
+    [c[0] - 0.04, c[1] - 0.03],
+    [c[0] - 0.02, c[1] - 0.01],
+    [c[0], c[1]],
+    [c[0] + 0.02, c[1] + 0.015],
+    [c[0] + 0.04, c[1] + 0.03]
+  ];
+  L.polyline(riverCoords, {
+    color: '#23688e',
+    weight: 4,
+    opacity: 0.85
+  }).bindTooltip(currentLang === 'bn' ? "নমুনা নদীপথ" : "Simulated river channel", { permanent: false }).addTo(markersLayerGroup);
+
+  // 2. Dynamic Flood Polygon (Simulated water wavefront growing with hours)
+  renderFloodInundation(currentSimulationHour);
+
+  // 3. Roads with dynamic styling
+  activeStation.roads.forEach(r => {
+    const isClosed = currentSimulationHour >= r.hoursToCut;
+    const color = isClosed ? '#943d33' : '#895b23';
+    L.polyline(r.path, {
+      color: color,
+      weight: 4,
+      dashArray: isClosed ? '5, 8' : null
+    }).bindPopup(`<b>${currentLang === 'bn' ? r.name : r.nameEn}</b><br>${isClosed ? (currentLang === 'bn' ? 'রাস্তা জলমগ্ন ও অবরুদ্ধ' : 'Road Submerged & Blocked') : (currentLang === 'bn' ? 'সিমুলেশনে সড়ক সচল' : 'Passable in this scenario')}`).addTo(markersLayerGroup);
+  });
+
+  const bn = currentLang === 'bn';
+  activeStation.shelters.forEach(shelter => {
+    const name = bn ? shelter.name : shelter.nameEn;
+    const icon = L.divIcon({
+      className: 'shelter-marker-icon',
+      html: `<span class="map-point map-point--shelter">${lineIcon('shelter')}</span>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    const marker = L.marker(shelter.coords, { icon, title: name }).addTo(markersLayerGroup);
+    marker.getElement().setAttribute('aria-label', name);
+    marker.bindPopup(`
+      <h3>${name}</h3>
+      <p><strong>${bn ? 'উচ্চতা' : 'Elevation'}</strong> ${formatNumber(shelter.elevation, 1)} m</p>
+      <p><strong>${bn ? 'ধারণক্ষমতা' : 'Capacity'}</strong> ${formatNumber(shelter.capacity)} ${bn ? 'জন' : 'people'}</p>
+    `);
+  });
+
+  activeStation.households.forEach(home => {
+    const flooded = currentSimulationHour >= home.hours;
+    const icon = L.divIcon({
+      className: 'home-marker-icon',
+      html: `<span class="map-point${flooded ? ' map-point--flooded' : ''}">${lineIcon('house')}</span>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+    const name = bn ? home.name : home.nameEn;
+    const marker = L.marker(home.coords, { icon, title: name }).addTo(markersLayerGroup);
+    marker.getElement().setAttribute('aria-label', name);
+    homePoints.set(home.id, marker.getElement().firstElementChild);
+    marker.on('click', () => selectHouseholdById(home.id));
+  });
+
+  const household = selectedHousehold ?? activeStation.households[0];
+  selectHouseholdById(household.id, { pan });
+}
+
+/* =====================================================================
+   FLOOD INUNDATION POLYGONS
+   ===================================================================== */
+function renderFloodInundation(hour) {
+  floodLayerGroup.clearLayers();
+  const c = activeStation.coords;
+
+  // Expanding radius based on simulated hour (from baseline to hour 72)
+  const spread = 0.008 + (hour / 72.0) * 0.035;
+
+  const floodPolygon = [
+    [c[0] - 0.045, c[1] - 0.045],
+    [c[0] - 0.02, c[1] - 0.015 - spread],
+    [c[0] + 0.01, c[1] - 0.005 - spread * 0.8],
+    [c[0] + 0.045, c[1] + 0.015 - spread * 0.5],
+    [c[0] + 0.04, c[1] + 0.04],
+    [c[0] + 0.02, c[1] + 0.03 + spread * 0.6],
+    [c[0] - 0.01, c[1] + 0.015 + spread],
+    [c[0] - 0.035, c[1] - 0.01 + spread * 0.7]
+  ];
+
+  L.polygon(floodPolygon, {
+    color: '#237ca9',
+    weight: 1.5,
+    fillColor: '#48a5ce',
+    fillOpacity: Math.min(0.55, 0.25 + (hour / 72.0) * 0.3)
+  }).addTo(floodLayerGroup);
+}
+
+/* =====================================================================
+   SELECT HOUSEHOLD & DRAW SAFE ROUTE TO SHELTER
+   ===================================================================== */
+function updateEvidenceLink() {
+  const params = new URLSearchParams({ lang: currentLang });
+  if (!browsePlace && selectedHousehold) {
+    params.set('station', document.getElementById('stationSelect').value);
+    params.set('home', selectedHousehold.id);
+    params.set('hour', currentSimulationHour);
+  }
+  document.getElementById('evidenceLink').href = './evidence.html?' + params;
+}
+
+// Keep the address bar in step with a judge's choice so a copied link reopens the same view.
+// Called only from discrete user actions (never during start-up), so deep links are read first.
+function syncAddressBar() {
+  try {
+    const params = new URLSearchParams({ lang: currentLang });
+    if (!browsePlace && selectedHousehold) {
+      params.set('station', document.getElementById('stationSelect').value);
+      params.set('home', selectedHousehold.id);
+      params.set('hour', currentSimulationHour);
+    }
+    history.replaceState(null, '', '?' + params);
+  } catch (_) { /* address-bar sync is a convenience only */ }
+}
+
+function selectHouseholdById(id, { pan = true } = {}) {
+  const h = activeStation.households.find(x => x.id === id);
+  if (!h) return;
+  homePoints.get(selectedHousehold?.id)?.classList.remove('map-point--selected');
+  selectedHousehold = h;
+  updateEvidenceLink();
+  homePoints.get(h.id)?.classList.add('map-point--selected');
+
+  // Update UI Card
+  document.getElementById('tagSelectedHome').textContent = h.id;
+  const badge = document.getElementById('spRiskBadge');
+  badge.dataset.risk = h.risk;
+  badge.textContent = riskLabel(h.risk);
+  // Hour-aware: the KPI counts a home as flooded once currentSimulationHour >= h.hours,
+  // so the plan (and the printed drill brief) must say the same thing.
+  const hasFlooded = currentSimulationHour >= h.hours;
+  const hoursLeft = h.hours - currentSimulationHour;
+  document.getElementById('spLblFloodTime').textContent = currentLang === 'bn'
+    ? (hasFlooded ? 'প্লাবিত হয়েছে (সিমুলেশন)' : 'প্লাবনের সময় (সিমুলেশন)')
+    : (hasFlooded ? 'Flooded in simulation' : 'Simulated flooding');
+  document.getElementById('spLblShelterDist').textContent = currentLang === 'bn' ? 'আশ্রয়কেন্দ্রের সরলরেখার দূরত্ব' : 'Straight-line distance to shelter';
+  document.getElementById('spHomeName').textContent = (currentLang === 'bn') ? h.name : h.nameEn;
+  document.getElementById('spValFloodTime').textContent = currentLang === 'bn'
+    ? (hasFlooded
+        ? `${formatNumber(h.hours)} ঘণ্টায়`
+        : `${formatNumber(h.hours)} ঘণ্টায় (আর ${formatNumber(hoursLeft)} ঘণ্টা)`)
+    : (hasFlooded
+        ? `Since hour ${h.hours}`
+        : `At hour ${h.hours} (in ${hoursLeft} h)`);
+  document.getElementById('spValShelterDist').textContent = `${formatNumber(h.dist, 2)} ${currentLang === 'bn' ? 'কিমি' : 'km'}`;
+
+  const shelter = activeStation.shelters.find(s => s.id === h.shelter) || activeStation.shelters[0];
+  document.getElementById('spAssignedShelter').innerHTML = `<strong>${currentLang === 'bn' ? 'নির্ধারিত আশ্রয়:' : 'Assigned Shelter:'}</strong> ${(currentLang === 'bn') ? shelter.name : shelter.nameEn}`;
+
+  // Draw Evacuation Route on Map
+  if (routePolyline) map.removeLayer(routePolyline);
+  routePolyline = L.polyline([h.coords, [(h.coords[0] + shelter.coords[0])/2 + 0.003, (h.coords[1] + shelter.coords[1])/2], shelter.coords], {
+    color: '#285949',
+    weight: 3,
+    dashArray: '6, 5'
+  }).bindTooltip(currentLang === 'bn' ? 'আশ্রয়কেন্দ্রের দিক (নমুনা)' : 'Illustrative direction to shelter').addTo(map);
+
+  if (pan) map.panTo(h.coords, { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches });
+}
+
+/* =====================================================================
+   CHANGE STATION
+   ===================================================================== */
+function changeStation(key) {
+  leavePlaceBrowse();
+  document.getElementById('stationSelect').value = key;
+  activeStation = STATIONS[key];
+  selectedHousehold = null;
+  currentSimulationHour = 1;
+  document.getElementById('hourSlider').value = 1;
+
+  map.setView(activeStation.coords, window.innerWidth <= 600 ? activeStation.zoom - 1 : activeStation.zoom);
+  onHourSliderChange(1);
+}
+
+/* =====================================================================
+   TIMELINE SCRUBBING
+   ===================================================================== */
+function onHourSliderChange(val) {
+  currentSimulationHour = parseInt(val, 10);
+  document.getElementById('currentHourDisplay').textContent = `+${formatNumber(currentSimulationHour)} ` + (currentLang === 'bn' ? 'ঘণ্টা' : 'hour(s)');
+
+  // Water Gauge climbing with storm surge
+  const base = activeStation.currentGauge;
+  const maxRise = activeStation.severeGauge - base + 0.5;
+  const currentLevel = (base + (currentSimulationHour / 72.0) * maxRise).toFixed(2);
+  document.getElementById('valGauge').textContent = `${formatNumber(Number(currentLevel), 2)} m`;
+
+  const gaugePct = Math.min(100, (currentLevel / activeStation.severeGauge) * 100);
+  const bar = document.getElementById('barGauge');
+  document.getElementById('gaugeThreshold').style.insetInlineStart = (100 * activeStation.dangerGauge / activeStation.severeGauge) + '%';
+  bar.style.width = `${gaugePct}%`;
+  bar.style.background = currentLevel >= activeStation.dangerGauge ? 'var(--flooded)' : 'var(--blue)';
+
+  const bn = currentLang === 'bn';
+  document.getElementById('txtDangerMark').textContent = bn
+    ? 'বিপদসীমা ' + formatNumber(activeStation.dangerGauge, 2) + 'মি'
+    : 'Danger ' + formatNumber(activeStation.dangerGauge, 2) + 'm';
+  document.getElementById('severeMark').textContent = bn
+    ? 'মারাত্মক ' + formatNumber(activeStation.severeGauge, 2) + 'মি'
+    : 'Severe ' + formatNumber(activeStation.severeGauge, 2) + 'm';
+  renderStationMapElements();
+  updateSidebarMetrics();
+}
+
+function updateImpactHours() {
+  const list = document.getElementById('impactHours');
+  const key = currentLang + document.getElementById('stationSelect').value;
+  if (list.dataset.key !== key) {
+    const bn = currentLang === 'bn';
+    document.getElementById('impactHoursTitle').textContent = bn ? 'কখন কী বদলায়' : 'When impacts change';
+    const homes = activeStation.households;
+    const roads = activeStation.roads;
+    const hours = new Set([0, ...homes.map(h => h.hours), ...roads.map(r => r.hoursToCut)]);
+    list.replaceChildren();
+    for (const hour of [...hours].sort((a,b) => a-b)) {
+      const flooded = homes.filter(h => h.hours === hour).length;
+      const closed = roads.filter(r => r.hoursToCut === hour).length;
+      const parts = [];
+      if (flooded) parts.push(bn ? formatNumber(flooded) + 'টি বাড়িতে পানি ওঠে' : flooded + (flooded === 1 ? ' home floods' : ' homes flood'));
+      if (closed) parts.push(bn ? formatNumber(closed) + 'টি সড়ক ডুবে যায়' : closed + (closed === 1 ? ' road closes' : ' roads close'));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.hour = hour;
+      const label = document.createElement('strong');
+      label.textContent = bn ? formatNumber(hour) + ' ঘণ্টা' : 'Hour ' + hour;
+      button.append(label, parts.join(' · ') || (bn ? 'সিমুলেশন শুরু' : 'Simulation starts'));
+      button.addEventListener('click', () => {
+        if (isPlaying) togglePlaySimulation();
+        document.getElementById('hourSlider').value = hour;
+        onHourSliderChange(hour);
+        syncAddressBar();
+      });
+      list.append(button);
+    }
+    list.dataset.key = key;
+  }
+  for (const button of list.children) {
+    button.setAttribute('aria-current', Number(button.dataset.hour) === currentSimulationHour ? 'step' : 'false');
+  }
+}
+
+function togglePlaySimulation() {
+  isPlaying = !isPlaying;
+  const btn = document.getElementById('btnPlay');
+  btn.innerHTML = lineIcon(isPlaying ? 'pause' : 'play');
+  btn.setAttribute('aria-pressed', String(isPlaying));
+
+  if (isPlaying) {
+    simulationInterval = setInterval(() => {
+      let next = currentSimulationHour + 1;
+      if (next > 72) next = 0;
+      document.getElementById('hourSlider').value = next;
+      onHourSliderChange(next);
+    }, 450);
+  } else {
+    clearInterval(simulationInterval);
+  }
+}
+
+/* =====================================================================
+   UPDATE SIDEBAR METRICS, ROADS, AND ALERTS
+   ===================================================================== */
+function updateSidebarMetrics() {
+  updateImpactHours();
+  const households = activeStation.households;
+  const roads = activeStation.roads;
+  const alerts = households.slice(0, 4);
+  const number = new Intl.NumberFormat(currentLang === 'bn' ? 'bn-BD' : 'en', { maximumFractionDigits: 1 });
+  const closed = roads.filter(road => currentSimulationHour >= road.hoursToCut).length;
+  const flooded = households.filter(home => currentSimulationHour >= home.hours).length;
+  const critical = households.filter(home => home.risk === 'CRITICAL').length;
+  const thresholdHour = 72 * (activeStation.dangerGauge - activeStation.currentGauge)
+    / (activeStation.severeGauge - activeStation.currentGauge + 0.5);
+  const bn = currentLang === 'bn';
+  document.getElementById('kpiAtRisk').textContent = number.format(100 * flooded / households.length) + '%';
+  document.getElementById('lblKpiAtRisk').textContent = bn ? 'এই সময়ে প্লাবিত নমুনা বাড়ি' : 'Sample homes flooded by this hour';
+  document.getElementById('kpiCritical').textContent = number.format(critical);
+  document.getElementById('kpiRoads').textContent = number.format(closed) + ' / ' + number.format(roads.length);
+  document.getElementById('kpiTimeToDanger').textContent = number.format(Math.max(0, thresholdHour - currentSimulationHour)) + (bn ? ' ঘণ্টা' : ' h');
+  document.getElementById('tagLocality').textContent = bn ? activeStation.localityName : activeStation.localityNameEn;
+  document.getElementById('briefContext').textContent = bn
+    ? `অনুশীলন · ${activeStation.name} · সিমুলেশনের ${formatNumber(currentSimulationHour)} ঘণ্টা`
+    : `Drill brief · ${activeStation.nameEn} · Forecast hour ${currentSimulationHour}`;
+  document.getElementById('tagRoadCount').textContent = number.format(roads.length) + (bn ? 'টি নমুনা সড়ক' : ' sample roads');
+  document.getElementById('tagAlertCount').textContent = number.format(alerts.length) + (bn ? 'টি নমুনা সতর্কতা' : ' sample alerts');
+
+  const roadContainer = document.getElementById('roadsListContainer');
+  roadContainer.innerHTML = activeStation.roads.map(r => {
+    const isClosed = currentSimulationHour >= r.hoursToCut;
+    const pillClass = isClosed ? 'closed' : 'at_risk';
+    const pillText = isClosed ? (currentLang === 'bn' ? 'জলমগ্ন / অবরুদ্ধ' : 'Closed / Submerged') : (currentLang === 'bn' ? 'সচল (ঝুঁকিপূর্ণ)' : 'Passable (At Risk)');
+    return `
+      <div class="road-row">
+        <div>
+          <div class="road-name">${(currentLang === 'bn') ? r.name : r.nameEn}</div>
+          <div class="road-horizon">${currentLang === 'bn' ? `${formatNumber(r.hoursToCut)} ঘণ্টায় তলিয়ে যায়` : `Closes at hour ${r.hoursToCut}`}</div>
+        </div>
+        <span class="road-status-pill ${pillClass}">${pillText}</span>
+      </div>
+    `;
+  }).join('');
+
+  // Alerts list
+  const alertContainer = document.getElementById('alertsContainer');
+  alertContainer.innerHTML = alerts.map(h => {
+    const shelter = activeStation.shelters.find(s => s.id === h.shelter);
+    const msgBn = `সিমুলেশনে ${formatNumber(h.hours)} ঘণ্টায় বাড়িটি প্লাবিত হয়। নমুনা আশ্রয়কেন্দ্র: ${shelter.name}। ওষুধ ও প্রয়োজনীয় কাগজপত্র সঙ্গে রাখুন।`;
+    const msgEn = `This home floods at hour ${formatNumber(h.hours)} in the simulation. Sample shelter: ${shelter.nameEn}. Bring essential medicine and documents.`;
+    return `
+      <div class="alert-card">
+        <div class="alert-card-head">
+          <span>${(currentLang === 'bn') ? h.name : h.nameEn}</span>
+          <span class="risk-label" data-risk="${h.risk}">${riskLabel(h.risk)}</span>
+        </div>
+        <div>${(currentLang === 'bn') ? msgBn : msgEn}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =====================================================================
+   SEARCH & QUICK SELECTION
+   ==================================================================== */
+function quickSelect(id) {
+  if (browsePlace) changeStation(document.getElementById('stationSelect').value);
+  if (id.startsWith('B')) {
+    selectHouseholdById(id);
+  } else if (id.startsWith('S')) {
+    const s = activeStation.shelters.find(x => x.id === id);
+    if (s) {
+      map.panTo(s.coords, { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches });
+      L.popup().setLatLng(s.coords).setContent(`<b>${currentLang === 'bn' ? s.name : s.nameEn}</b>`).openOn(map);
+    }
+  }
+}
+
+/* =====================================================================
+   AUDIO VOICE ALERT (BANGLA TTS + SIREN)
+   ===================================================================== */
+function toggleVoiceAlert() {
+  if ('speechSynthesis' in window) {
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      document.getElementById('sirenBtn').classList.remove('playing');
+      document.getElementById('sirenText').textContent = I18N[currentLang].sirenText;
+      return;
+    }
+
+    const home = selectedHousehold;
+    const shelter = activeStation.shelters.find(s => s.id === home.shelter);
+    const textToSpeak = (currentLang === 'bn')
+      ? `এটি একটি নমুনা বন্যা সতর্কতা। ${home.name} এর জন্য সিমুলেশনে ${home.hours} ঘণ্টায় প্লাবন দেখানো হয়েছে। নমুনা আশ্রয়কেন্দ্র: ${shelter.name}।`
+      : `This is a sample flood alert. The simulation shows flooding at ${home.nameEn} at forecast hour ${home.hours}. Sample shelter: ${shelter.nameEn}.`;
+
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    utterance.lang = (currentLang === 'bn') ? 'bn-BD' : 'en-US';
+    utterance.rate = 0.95;
+
+    document.getElementById('sirenBtn').classList.add('playing');
+    document.getElementById('sirenText').textContent = I18N[currentLang].sirenStop;
+
+    utterance.onend = utterance.onerror = () => {
+      document.getElementById('sirenBtn').classList.remove('playing');
+      document.getElementById('sirenText').textContent = I18N[currentLang].sirenText;
+    };
+
+    window.speechSynthesis.speak(utterance);
+  } else {
+    alert(currentLang === 'bn' ? "আপনার ব্রাউজারে অডিও স্পিচ সাপোর্ট করে না।" : "Audio Speech Synthesis not supported in this browser.");
+  }
+}
+
+/* =====================================================================
+   LANGUAGE TOGGLING (BANGLA & ENGLISH)
+   ===================================================================== */
+function toggleLanguage() {
+  currentLang = (currentLang === 'bn') ? 'en' : 'bn';
+  const dict = I18N[currentLang];
+  const evidence = document.getElementById('evidenceLink');
+  evidence.textContent = currentLang === 'en' ? 'Evaluation and flood history' : 'মূল্যায়ন ও ঐতিহাসিক সূত্র';
+  updateEvidenceLink();
+
+  document.documentElement.lang = currentLang;
+  for (const id of ['demoBadge', 'demoNotice', 'demoUse', 'mapHeading', 'legRoute']) {
+    document.getElementById(id).textContent = dict[id];
+  }
+  document.getElementById('headerTagline').textContent = dict.headerTagline;
+  document.getElementById('lblStation').textContent = dict.lblStation;
+  document.getElementById('lblGaugeStatus').textContent = dict.lblGaugeStatus;
+  document.getElementById('sirenText').textContent = dict.sirenText;
+  document.getElementById('langSwitchText').textContent = dict.langSwitchText;
+  const bn = currentLang === 'bn';
+  refreshLocationSearchLanguage();
+  for (const option of document.getElementById('stationSelect').options) {
+    const station = STATIONS[option.value];
+    option.textContent = bn ? station.name : station.nameEn;
+  }
+  for (const [index, tick] of [...document.getElementById('timelineTicks').children].entries()) {
+    tick.textContent = formatNumber(index * 24);
+  }
+  const checklist = bn ? [
+    'শিশু, প্রবীণ ও জরুরি ওষুধ আগে সরিয়ে নিন।',
+    'সড়কের অবস্থা নিচের তালিকায় দেখুন।',
+    'ফসল ও গবাদিপশু উঁচু স্থানে রাখুন।'
+  ] : [
+    'Help children and older adults first and bring essential medicine.',
+    'Check the road conditions below.',
+    'Move livestock and supplies to higher ground.'
+  ];
+  document.getElementById('spActionList').querySelectorAll('li').forEach((item, index) => {
+    item.textContent = checklist[index];
+  });
+  document.getElementById('hourSlider').setAttribute('aria-label', bn ? 'সিমুলেশনের ঘণ্টা' : 'Simulation hour');
+  document.getElementById('btnPlay').setAttribute('aria-label', bn ? 'সিমুলেশন চালান বা থামান' : 'Play or pause simulation');
+  document.getElementById('quickHome').textContent = bn ? 'নমুনা বাড়ি' : 'Sample home';
+  document.getElementById('printPlan').textContent = bn ? 'অনুশীলনের পরিকল্পনা প্রিন্ট করুন' : 'Print drill brief';
+  document.getElementById('quickShelter').textContent = bn ? 'নমুনা আশ্রয়কেন্দ্র' : 'Sample shelter';
+  document.getElementById('legShelter').textContent = dict.legShelter;
+  document.getElementById('legCritical').textContent = dict.legCritical;
+  document.getElementById('legWater').textContent = dict.legWater;
+  document.getElementById('legRoad').textContent = dict.legRoad;
+  document.getElementById('lblTimeline').textContent = dict.lblTimeline;
+  document.getElementById('timelineForecastRange').textContent = dict.timelineForecastRange;
+  document.getElementById('titleSummary').textContent = dict.titleSummary;
+  document.getElementById('lblKpiAtRisk').textContent = dict.lblKpiAtRisk;
+  document.getElementById('lblKpiCritical').textContent = dict.lblKpiCritical;
+  document.getElementById('lblKpiRoads').textContent = dict.lblKpiRoads;
+  document.getElementById('lblKpiTime').textContent = dict.lblKpiTime;
+  document.getElementById('titleSurvivalPlan').textContent = dict.titleSurvivalPlan;
+  document.getElementById('titleRoads').textContent = dict.titleRoads;
+  document.getElementById('titleAlerts').textContent = dict.titleAlerts;
+
+  onHourSliderChange(currentSimulationHour);
+  updateApiStatus();
+}
+
+const apiMessages = {
+  bn: {
+    title: 'মডেলের নমুনা ফলাফল',
+    button: 'API মডেল চালান',
+    loading: 'মডেলের ফলাফল আনা হচ্ছে…',
+    unavailable: 'API এখন সাড়া দিচ্ছে না। মানচিত্রের ডেমো চালু আছে।',
+    result: (total, critical) => 'API মডেল: ' + total + 'টি নমুনা ভবন, ' + critical + 'টি গুরুতর ঝুঁকিতে।'
+  },
+  en: {
+    title: 'Backend model preview',
+    button: 'Run API model',
+    loading: 'Loading model results…',
+    unavailable: 'The API is unavailable. The map demo is still interactive.',
+    result: (total, critical) => 'API model: ' + total + ' sample buildings, ' + critical + ' at critical risk.'
+  }
+};
+let apiState = 'idle';
+let apiSummary;
+
+function updateApiStatus() {
+  const copy = apiMessages[currentLang];
+  const button = document.getElementById('apiCheck');
+  document.getElementById('apiTitle').textContent = copy.title;
+  button.textContent = copy.button;
+  button.disabled = apiState === 'loading';
+  const numbers = new Intl.NumberFormat(currentLang === 'bn' ? 'bn-BD' : 'en');
+  document.getElementById('apiStatus').textContent = apiState === 'ready'
+    ? copy.result(numbers.format(apiSummary.total_buildings), numbers.format(apiSummary.buildings_critical_lt_10h))
+    : copy[apiState] ?? '';
+}
+
+async function checkApiModel() {
+  apiState = 'loading';
+  updateApiStatus();
+  try {
+    const url = document.getElementById('apiDocs').href;
+    const response = await fetch(new URL('/predict', url), { signal: AbortSignal.timeout(65000) });
+    if (!response.ok) throw new Error('Prediction request failed');
+    const { impact_summary: summary } = await response.json();
+    if (!Number.isInteger(summary?.total_buildings)
+        || !Number.isInteger(summary?.buildings_critical_lt_10h)) {
+      throw new Error('Invalid prediction response');
+    }
+    apiSummary = summary;
+    apiState = 'ready';
+  } catch {
+    apiState = 'unavailable';
+  }
+  updateApiStatus();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('searchIcon').innerHTML = lineIcon('search');
+  document.getElementById('sirenIcon').innerHTML = lineIcon('audio');
+  document.getElementById('btnPlay').innerHTML = lineIcon('play');
+  const params = new URLSearchParams(location.search);
+  const station = params.get('station');
+  if (Object.hasOwn(STATIONS, station)) {
+    activeStation = STATIONS[station];
+    document.getElementById('stationSelect').value = station;
+    selectedHousehold = activeStation.households.find(home => home.id === params.get('home')) ?? null;
+  }
+  const hour = params.get('hour');
+  if (/^\d{1,2}$/.test(hour) && Number(hour) <= 72) currentSimulationHour = Number(hour);
+  document.getElementById('hourSlider').value = currentSimulationHour;
+  initMap();
+  if (params.get('lang') === 'en') toggleLanguage();
+  else onHourSliderChange(currentSimulationHour);
+  document.getElementById('apiCheck').addEventListener('click', checkApiModel);
+  document.getElementById('printPlan').addEventListener('click', () => {
+    if (isPlaying) togglePlaySimulation();
+    window.print();
+  });
+});
+</script>
+<script src="./assets/location-search.js"></script>
+
+</body>
+</html>
