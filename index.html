@@ -126,6 +126,7 @@
       <div class="legend">
         <span><i class="box" style="background:#2f7095"></i><b data-t="lRiver" style="font-weight:400"></b></span>
         <span><i class="box" style="background:#7db6d3"></i><b data-t="lFlood" style="font-weight:400"></b></span>
+        <span><i class="box" style="background:#4f867a"></i><b data-t="lPond" style="font-weight:400"></b></span>
         <span><i style="background:#fffdf4;box-shadow:0 0 0 1px #6c6a5c"></i><b data-t="lOpen" style="font-weight:400"></b></span>
         <span><i style="background:#b23a2c"></i><b data-t="lCut" style="font-weight:400"></b></span>
         <span><i style="background:#0f6b48"></i><b data-t="lRoute" style="font-weight:400"></b></span>
@@ -162,7 +163,7 @@ const TEXT = {
   en: {
     demo: 'Demo simulation.', demoText: 'Real roads and rivers. Heights, river levels, homes and shelters are simulated. In an emergency, follow official warnings.',
     mainPage: 'Earlier dashboard', voice: 'Play voice alert', voiceStop: 'Stop voice alert', lang: 'বাংলা',
-    lRiver: 'River', lFlood: 'Flooded land', lOpen: 'Open road', lCut: 'Flooded road', lRoute: 'Shortest open route',
+    lRiver: 'River', lFlood: 'Flooded land', lPond: 'Pond or lake', lOpen: 'Open road', lCut: 'Flooded road', lRoute: 'Shortest open route',
     play: 'Play', pause: 'Pause', hour: h => `Hour ${h}`, jump: 'Route changes at:', noJump: 'This route stays the same for all 72 hours.',
     jumpEnd: h => `Hour ${h}: no route`, homes: 'Choose a home', area: 'Whole area',
     ok: 'Route open', okText: h => `Last hour to leave safely: hour ${h}.`, okAll: 'A route stays open for the full 72 hours.',
@@ -181,7 +182,7 @@ const TEXT = {
   bn: {
     demo: 'ডেমো সিমুলেশন।', demoText: 'রাস্তা ও নদী বাস্তব। উচ্চতা, নদীর পানি, বাড়ি ও আশ্রয়কেন্দ্র নমুনা। জরুরি অবস্থায় সরকারি সতর্কতা অনুসরণ করুন।',
     mainPage: 'আগের ড্যাশবোর্ড', voice: 'অডিও সতর্কতা শুনুন', voiceStop: 'অডিও বন্ধ করুন', lang: 'English',
-    lRiver: 'নদী', lFlood: 'প্লাবিত জমি', lOpen: 'খোলা রাস্তা', lCut: 'ডুবে যাওয়া রাস্তা', lRoute: 'সবচেয়ে ছোট খোলা পথ',
+    lRiver: 'নদী', lFlood: 'প্লাবিত জমি', lPond: 'পুকুর বা হ্রদ', lOpen: 'খোলা রাস্তা', lCut: 'ডুবে যাওয়া রাস্তা', lRoute: 'সবচেয়ে ছোট খোলা পথ',
     play: 'চালান', pause: 'থামান', hour: h => `ঘণ্টা ${h}`, jump: 'পথ বদলায়:', noJump: '৭২ ঘণ্টায় এই পথ বদলায় না।',
     jumpEnd: h => `ঘণ্টা ${h}: পথ নেই`, homes: 'বাড়ি বেছে নিন', area: 'পুরো এলাকা',
     ok: 'পথ খোলা আছে', okText: h => `নিরাপদে বের হওয়ার শেষ সময়: ঘণ্টা ${h}।`, okAll: '৭২ ঘণ্টাই একটি পথ খোলা থাকে।',
@@ -249,7 +250,7 @@ function drawGround() {
     const e = data.elev[i] / 100, wet = isWet(data.flood[i]);
     const rgb = data.water[i] === 'R' ? [47, 112, 149]
       : wet ? mix([150, 200, 222], [84, 150, 188], Math.min(1, Math.max(0, rise - e) / 5))
-      : data.water[i] === 'P' ? [158, 196, 196]
+      : data.water[i] === 'P' ? [79, 134, 122]
       : mix([221, 228, 203], [171, 187, 146], Math.min(1, Math.max(0, e - 1) / 9));
     const x = i % n * PX, y = Math.floor(i / n) * PX;
     c.fillStyle = `rgb(${rgb})`; c.fillRect(x, y, PX, PX);
