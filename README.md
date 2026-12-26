@@ -36,11 +36,11 @@
 
 ## 👀 At a Glance (for reviewers)
 
-**What it is:** an end-to-end Python system that turns a river-gauge forecast into a per-household flood plan: when each home and road floods, which shelter to go to, and a bilingual (Bangla + English) alert. All data is synthetic, but the pipeline, API, tests and deployment are real.
+**What it is:** an end-to-end Python system that turns a river-gauge forecast into a per-household flood plan: when each home and road floods, which shelter to go to, and a bilingual (Bangla + English) alert. The live simulation uses real OpenStreetMap roads and rivers; heights, river levels, homes and shelters are synthetic. The pipeline, API, tests and deployment are real.
 
 | | |
 |---|---|
-| **Forecasting & modeling** | Holt damped-trend smoothing with rainfall coupling · hydrologically connected 8-neighbour BFS flood-fill over a DEM grid · 72-hour building and road impact triage |
+| **Forecasting & modeling** | Holt damped-trend smoothing with rainfall coupling · hydrologically connected 4-neighbour BFS flood-fill over a DEM grid · 72-hour building and road impact triage |
 | **LLM & retrieval** | Grounded Claude alerts with local Ollama and template fallbacks · hybrid RAG (vector + BM25 + RRF), HyDE, LLM reranking, corrective RAG and Graph RAG · retrieval evaluated with hit@k / MRR |
 | **Backend & data** | FastAPI REST service · DuckDB analytical store · MCP server exposing the same pipeline as agent tools |
 | **Engineering** | 55 pytest tests · GitHub Actions CI with a scheduled forecast run every 6 hours · Docker + Render deployment · n8n alert workflow · static dashboard on GitHub Pages |
@@ -76,7 +76,7 @@ python scripts/run_demo.py     # writes maps, impact table and JSON to results/
 
 FloodLens helps a union disaster volunteer turn a rising river gauge into a household-specific draft plan. The prototype estimates when a building or road first floods, shows the nearest sample shelter by straight-line distance, and drafts a short alert in Bangla and English.
 
-Try **Sunamganj → B0002 → hour 0 to hour 1**. The sample home and access roads change state, and the household panel shows the sample shelter and plays a Bangla audio alert. The case uses synthetic flood and household data. The [ClimateSphere judging brief](CLIMATESPHERE_BRIEF.md) explains how it relates to the documented June 2022 Sunamganj flood.
+Try **Sunamganj → B0002 → hour 0 to hour 1**. This earlier dashboard first checks for flooding at hour 1, so low land near the river may already be flooded at hour 0. The sample home and access roads change state, and the household panel shows the sample shelter and plays a Bangla audio alert. The case uses synthetic flood and household data. The [ClimateSphere judging brief](CLIMATESPHERE_BRIEF.md) explains how it relates to the documented June 2022 Sunamganj flood.
 
 ---
 
@@ -174,7 +174,7 @@ flowchart TD
    - Computes explicit time horizons: `hours_to_danger_level` (6.5m) and `hours_to_severe_level` (8.0m).
 
 2. **Hydrological Flood Propagation (`floodlens/models/flood_propagation.py`)**:
-   - Unlike naive thresholding (which marks all low land as flooded regardless of topological connection), FloodLens uses **hydrologically-connected 8-neighbor BFS flood-fill**.
+   - Unlike naive thresholding (which marks all low land as flooded regardless of topological connection), FloodLens uses **hydrologically-connected 4-neighbor BFS flood-fill**.
    - Water only propagates from the river channel into low-elevation cells that have a direct contiguous physical path from the riverbank.
 
 3. **Impact Assessment (`floodlens/models/impact_assessment.py`)**:
@@ -247,7 +247,7 @@ python -m scripts.evaluate_judging_case
 
 [Open FloodLens on GitHub Pages](https://nahidzaman1996271-sketch.github.io/floodlens/).
 
-The bilingual dashboard uses sample scenarios for Sunamganj, Kurigram, Sirajganj, and Sylhet. OpenStreetMap provides the basemap. Flood extents, station readings, road closures, household impacts, and shelter directions are illustrative. Follow official warnings for real emergencies.
+The bilingual dashboard uses sample scenarios for Sunamganj, Kurigram, Sirajganj, and Sylhet. OpenStreetMap provides the basemap of the earlier dashboard and the real roads and rivers of the live simulation. Flood extents, station readings, road closures, household impacts, and shelter directions are illustrative. Follow official warnings for real emergencies.
 
 1. Choose a station and play or scrub the 72-hour timeline to see how sample homes and roads are affected.
 2. Search by place name, demo station, shelter name, or household ID. Choose a sample home to see its modeled impact and shelter direction, or choose a map-only place to explore it. The voice control reads the selected household’s sample alert.
@@ -483,7 +483,7 @@ floodlens/
 │   ├── data/synthetic.py            # Haor terrain, gauge history and household synthesis
 │   ├── models/
 │   │   ├── water_level_forecast.py  # Damped-trend smoothing with rainfall coupling
-│   │   ├── flood_propagation.py     # Hydrologically connected 8-neighbour BFS flood-fill
+│   │   ├── flood_propagation.py     # Hydrologically connected 4-neighbour BFS flood-fill
 │   │   └── impact_assessment.py     # Building and road impact timing and risk tiers
 │   ├── alerts/claude_alert.py       # Grounded alerts: Claude → Ollama/local LLM → template
 │   ├── rag/                         # Chunking, contextual retrieval, BM25, hybrid retriever,
@@ -546,7 +546,8 @@ floodlens/
 | **Automated Evaluation** | ✅ **Complete** | 55 passing tests and a separate reproducible synthetic judging evaluation |
 | **Real DEM Integration** | 🔄 **Next Phase** | Ingest 30m open SRTM & Copernicus Digital Elevation Data for target Upazilas |
 | **Live BWDB API Feed** | 🔄 **Next Phase** | Direct webhook connection to Bangladesh Water Development Board real-time river telemetry |
-| **OpenStreetMap Alignment** | 🔄 **Next Phase** | Real building polygons and official road network geometries from OSM Bangladesh |
+| **OpenStreetMap roads and rivers** | ✅ **Complete** | Four 4 km × 4 km maps with shortest open routes |
+| **Real buildings and shelters** | 🔄 **Next Phase** | Building shapes and verified shelter locations |
 | **SMS & Voice Broadcasting** | 🔄 **Next Phase** | Twilio/Banglalink SMS and interactive IVR broadcast for non-smartphone households |
 
 ---

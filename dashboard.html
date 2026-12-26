@@ -344,7 +344,7 @@
           <option value="sunamganj" selected>সুনামগঞ্জ (সুরমা নদী — হাওর বেসিন)</option>
           <option value="kurigram">কুড়িগ্রাম (ব্রহ্মপুত্র নদ — উত্তরাঞ্চল)</option>
           <option value="sirajganj">সিরাজগঞ্জ (যমুনা নদী — মধ্যবর্তী)</option>
-          <option value="sylhet">সিলেট সদর (কুশিয়ারা নদী)</option>
+          <option value="sylhet">সিলেট সদর (সুরমা নদী)</option>
         </select>
       </div>
     </div>
@@ -441,6 +441,7 @@
     <section class="sidebar-section" aria-labelledby="impactHoursTitle">
       <h2 id="impactHoursTitle">কখন কী বদলায়</h2>
       <div class="impact-hours" id="impactHours"></div>
+      <p id="impactHoursNote" style="margin-block-start:8px;font-size:13px;color:var(--secondary)"></p>
     </section>
 
     <div class="sidebar-section">
@@ -639,8 +640,8 @@ const STATIONS = {
       { id: "B0004", name: "নুরুল হক মাতব্বরের বাড়ি", nameEn: "Nurul Haque Matabbar Bari", coords: [25.064, 91.412], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 1.63 },
       { id: "B0005", name: "ফাতেমা বেগমের পরিবার", nameEn: "Fatema Begum Homestead", coords: [25.072, 91.410], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 1.54 },
       { id: "B0014", name: "চর বন্দর বাজারঘাট ও ক্লিনিক", nameEn: "Char Bandar Bazaar Ghat & Clinic", coords: [25.063, 91.418], hours: 1, risk: "CRITICAL", shelter: "S1", dist: 1.35 },
-      { id: "B0022", name: "সোবহান মিয়ার বাড়ি", nameEn: "Sobhan Mia Homestead", coords: [25.075, 91.395], hours: 8, risk: "HIGH", shelter: "S2", dist: 2.45 },
-      { id: "B0035", name: "দেলোয়ার হোসেনের বাড়ি", nameEn: "Delwar Hossain Homestead", coords: [25.082, 91.415], hours: 18, risk: "WATCH", shelter: "S1", dist: 0.95 }
+      { id: "B0022", name: "সোবহান মিয়ার বাড়ি", nameEn: "Sobhan Mia Homestead", coords: [25.075, 91.395], hours: 8, risk: "CRITICAL", shelter: "S2", dist: 2.45 },
+      { id: "B0035", name: "দেলোয়ার হোসেনের বাড়ি", nameEn: "Delwar Hossain Homestead", coords: [25.082, 91.415], hours: 18, risk: "HIGH", shelter: "S1", dist: 0.95 }
     ]
   },
   kurigram: {
@@ -684,20 +685,20 @@ const STATIONS = {
     ]
   },
   sylhet: {
-    name: "সিলেট সদর (কুশিয়ারা নদী)",
-    nameEn: "Sylhet Sadar (Kushiyara River)",
+    name: "সিলেট সদর (সুরমা নদী)",
+    nameEn: "Sylhet Sadar (Surma River)",
     coords: [24.894, 91.868],
     zoom: 13,
-    localityName: "বালাগঞ্জ ইউনিয়ন, সিলেট",
-    localityNameEn: "Balaganj Union, Sylhet",
+    localityName: "সিলেট শহর",
+    localityNameEn: "Sylhet City",
     currentGauge: 8.45,
     dangerGauge: 9.20,
     severeGauge: 10.50,
     shelters: [
-      { id: "S1", name: "বালাগঞ্জ সরকারি কলেজ আশ্রয়কেন্দ্র", nameEn: "Balaganj Govt College Shelter", coords: [24.902, 91.880], elevation: 16.5, capacity: 1350 }
+      { id: "S1", name: "সিলেট শহর আশ্রয়কেন্দ্র", nameEn: "Sylhet City Shelter", coords: [24.902, 91.880], elevation: 16.5, capacity: 1350 }
     ],
     roads: [
-      { id: "R1", name: "কুশিয়ারা তীরবর্তী শেরপুর রোড", nameEn: "Sherpur Kushiyara Riverside Road", hoursToCut: 2, status: "closed", path: [[24.885, 91.860], [24.895, 91.870], [24.902, 91.880]] }
+      { id: "R1", name: "সুরমা তীরবর্তী সড়ক", nameEn: "Surma Riverside Road", hoursToCut: 2, status: "closed", path: [[24.885, 91.860], [24.895, 91.870], [24.902, 91.880]] }
     ],
     households: [
       { id: "B0301", name: "জালাল আহমদ চৌধুরীর বাড়ি", nameEn: "Jalal Ahmed Choudhury Bari", coords: [24.890, 91.865], hours: 2, risk: "CRITICAL", shelter: "S1", dist: 1.70 }
@@ -896,8 +897,8 @@ function selectHouseholdById(id, { pan = true } = {}) {
         ? `${formatNumber(h.hours)} ঘণ্টায়`
         : `${formatNumber(h.hours)} ঘণ্টায় (আর ${formatNumber(hoursLeft)} ঘণ্টা)`)
     : (hasFlooded
-        ? `Since hour ${h.hours}`
-        : `At hour ${h.hours} (in ${hoursLeft} h)`);
+        ? `${h.hours === 1 ? 'By' : 'Since'} hour ${h.hours}`
+        : `${h.hours === 1 ? 'By' : 'At'} hour ${h.hours} (in ${hoursLeft} h)`);
   document.getElementById('spValShelterDist').textContent = `${formatNumber(h.dist, 2)} ${currentLang === 'bn' ? 'কিমি' : 'km'}`;
 
   const shelter = activeStation.shelters.find(s => s.id === h.shelter) || activeStation.shelters[0];
@@ -967,6 +968,10 @@ function updateImpactHours() {
     document.getElementById('impactHoursTitle').textContent = bn ? 'কখন কী বদলায়' : 'When impacts change';
     const homes = activeStation.households;
     const roads = activeStation.roads;
+    /* This page's model run checks flooding from hour 1, so "hour 1" means "by the first check". */
+    document.getElementById('impactHoursNote').textContent = bn
+      ? 'এই পাতার নমুনায় প্লাবন প্রথম দেখা হয় ঘণ্টা ১-এ। নদীর কাছের নিচু জমি ঘণ্টা ০-তেই প্লাবিত থাকতে পারে। নদীর পানি এখানে সমান হারে বাড়ে বলে ধরা হয়েছে।'
+      : 'This sample first checks for flooding at hour 1. Low land near the river may already be flooded at hour 0. The river level shown here is a simple steady rise.';
     const hours = new Set([0, ...homes.map(h => h.hours), ...roads.map(r => r.hoursToCut)]);
     list.replaceChildren();
     for (const hour of [...hours].sort((a,b) => a-b)) {
@@ -980,6 +985,7 @@ function updateImpactHours() {
       button.dataset.hour = hour;
       const label = document.createElement('strong');
       label.textContent = bn ? formatNumber(hour) + ' ঘণ্টা' : 'Hour ' + hour;
+      if (hour === 1) parts.push(bn ? 'প্রথম পরীক্ষায়' : 'by the first check');
       button.append(label, parts.join(' · ') || (bn ? 'সিমুলেশন শুরু' : 'Simulation starts'));
       button.addEventListener('click', () => {
         if (isPlaying) togglePlaySimulation();
@@ -1050,7 +1056,7 @@ function updateSidebarMetrics() {
       <div class="road-row">
         <div>
           <div class="road-name">${(currentLang === 'bn') ? r.name : r.nameEn}</div>
-          <div class="road-horizon">${currentLang === 'bn' ? `${formatNumber(r.hoursToCut)} ঘণ্টায় তলিয়ে যায়` : `Closes at hour ${r.hoursToCut}`}</div>
+          <div class="road-horizon">${currentLang === 'bn' ? `${formatNumber(r.hoursToCut)} ঘণ্টায় তলিয়ে যায়` : `Closes ${r.hoursToCut === 1 ? 'by' : 'at'} hour ${r.hoursToCut}`}</div>
         </div>
         <span class="road-status-pill ${pillClass}">${pillText}</span>
       </div>
@@ -1062,7 +1068,7 @@ function updateSidebarMetrics() {
   alertContainer.innerHTML = alerts.map(h => {
     const shelter = activeStation.shelters.find(s => s.id === h.shelter);
     const msgBn = `সিমুলেশনে ${formatNumber(h.hours)} ঘণ্টায় বাড়িটি প্লাবিত হয়। নমুনা আশ্রয়কেন্দ্র: ${shelter.name}। ওষুধ ও প্রয়োজনীয় কাগজপত্র সঙ্গে রাখুন।`;
-    const msgEn = `This home floods at hour ${formatNumber(h.hours)} in the simulation. Sample shelter: ${shelter.nameEn}. Bring essential medicine and documents.`;
+    const msgEn = `This home floods ${h.hours === 1 ? 'by' : 'at'} hour ${formatNumber(h.hours)} in the simulation. Sample shelter: ${shelter.nameEn}. Bring essential medicine and documents.`;
     return `
       <div class="alert-card">
         <div class="alert-card-head">
